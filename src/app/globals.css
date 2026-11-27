@@ -99,7 +99,7 @@ body {
    ========================================================================== */
 
 .scene-3d {
-  perspective: 1400px;
+  perspective: 1800px;
 }
 
 .preserve-3d {
@@ -163,7 +163,7 @@ body {
   height: 215px;
   margin-inline: auto;
   transform-style: preserve-3d;
-  animation: spinRunway3D 26s infinite linear;
+  animation: spinRunway3D 34s infinite linear;
   will-change: transform;
 }
 
@@ -184,7 +184,7 @@ body {
   border-radius: 1.35rem;
   transform-style: preserve-3d;
   backface-visibility: visible;
-  --ring-radius: 152px;
+  --ring-radius: 178px;
   transform: rotateY(var(--ring-angle, 0deg)) translateZ(var(--ring-radius));
   transition: box-shadow 300ms ease, border-color 300ms ease;
 }
@@ -192,7 +192,13 @@ body {
 @media (min-width: 640px) {
   .runway-item-3d {
     border-radius: 1.6rem;
-    --ring-radius: 224px;
+    --ring-radius: 260px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runway-ring-3d {
+    animation: none;
   }
 }
 

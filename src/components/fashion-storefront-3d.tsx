@@ -311,13 +311,13 @@ I'd like to confirm my order:
           {/* 3D Circular Spinning Runway Carousel — Active on ALL screens (Mobile + Tablet + Desktop) */}
           <div className="scene-3d w-full lg:col-span-6">
             <div
-              className="preserve-3d relative mx-auto max-w-[490px] rounded-[2rem] border border-[rgba(244,143,177,0.35)] bg-[linear-gradient(155deg,rgba(45,18,64,0.88),rgba(21,9,32,0.94))] p-4 shadow-[0_30px_80px_rgba(8,2,15,0.65),0_0_40px_rgba(244,143,177,0.25)] backdrop-blur-2xl transition-transform duration-200 ease-out sm:rounded-[2.5rem] sm:p-6"
+              className="preserve-3d relative mx-auto w-full max-w-[560px] px-1 py-2 transition-transform duration-300 ease-out sm:px-4"
               style={{
                 transform: `rotateX(${stageTilt.x}deg) rotateY(${stageTilt.y}deg)`,
               }}
             >
               {/* Floating 3D Brand Emblem Badge */}
-              <div className="depth-layer-3 float-badge-3d flex items-center justify-between gap-2 rounded-2xl border border-[rgba(244,143,177,0.4)] bg-[rgba(24,10,36,0.92)] p-2.5 shadow-lg sm:absolute sm:-top-6 sm:-right-3 sm:z-20">
+              <div className="depth-layer-3 float-badge-3d mx-auto flex w-fit items-center justify-between gap-2 rounded-full border border-[rgba(244,143,177,0.35)] bg-[rgba(24,10,36,0.72)] px-3 py-2 shadow-lg backdrop-blur-xl">
                 <div className="flex items-center gap-2.5">
                   <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-white sm:h-11 sm:w-11">
                     <Image
@@ -348,7 +348,7 @@ I'd like to confirm my order:
               </div>
 
               {/* Circular 3D Ring */}
-              <div className="scene-3d my-2 flex h-[275px] items-center justify-center overflow-hidden sm:my-4 sm:h-[360px]">
+              <div className="scene-3d my-3 flex h-[300px] items-center justify-center overflow-hidden sm:my-5 sm:h-[400px]">
                 <div className="runway-ring-3d">
                   {runwayProducts.map((item, index) => {
                     const angle = (360 / runwayProducts.length) * index;
@@ -357,7 +357,8 @@ I'd like to confirm my order:
                       ? item.categoryLabelEn || item.categoryLabel
                       : item.categoryLabel;
                     return (
-                      <div
+                      <button
+                        type="button"
                         key={item.slug}
                         onClick={() => {
                           trackEvent("view_product", item.slug, `معاينة من الـ 3D: ${item.title}`);
@@ -369,7 +370,8 @@ I'd like to confirm my order:
                               : item.colors[0]?.name || "وردي بلاش",
                           );
                         }}
-                        className="runway-item-3d cursor-pointer overflow-hidden border-2 border-[rgba(244,143,177,0.5)] bg-[#1d0c2b] shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:border-white"
+                        aria-label={(isEn ? "Order " : "اطلبي ") + itemTitle}
+                        className="runway-item-3d cursor-pointer overflow-hidden border-2 border-[rgba(244,143,177,0.5)] bg-[#1d0c2b] text-start shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:border-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-blush-bright)]"
                         style={
                           {
                             "--ring-angle": `${angle}deg`,
@@ -397,7 +399,7 @@ I'd like to confirm my order:
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

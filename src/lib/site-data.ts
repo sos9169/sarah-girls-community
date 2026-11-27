@@ -24,7 +24,7 @@ export const defaultSiteSettings: BrandSiteSettings = {
   promoBannerTextEn: "🔥 New Collection Offers: Up to 25% Off for a Limited Time",
   marqueeItems: [
     "🌸 SARAH GIRLS COMMUNITY — أزياء عصرية للبنات والسيدات",
-    "✨ خامات مختارة بعناية وتقفيل عالي الجودة",
+    "✨ خامات مختارة بعناية وتشطيب متقن",
     "🦋 استبدال واسترجاع مرن ومعاينة الطلب عند الاستلام",
     "📞 للطلب والاستفسار واتساب: 01091286997",
     "🎵 تابعينا على تيك توك @girls.community4",
@@ -37,7 +37,7 @@ export const defaultSiteSettings: BrandSiteSettings = {
   facebookGroupUrl: "https://www.facebook.com/share/g/1A4nXUyZ7u/?mibextid=wwXIfr",
   facebookLabel: "جروب Sarah Girls Community الرسمي",
   shippingNote: "توصيل سريع خلال 2 إلى 4 أيام عمل لجميع المحافظات مع إمكانية المعاينة",
-  shippingNoteEn: "Fast 2–4 business days delivery across Egypt with cash on delivery & inspection",
+  shippingNoteEn: "Fast delivery in 2–4 business days across Egypt, with cash on delivery and inspection",
   returnPolicyNote: "سياسة استبدال واسترجاع مرنة خلال 14 يوماً لضمان راحتكِ التامة",
   returnPolicyNoteEn: "Flexible 14-day exchange & return policy for complete peace of mind",
   workingHours: "يومياً من 10:00 صباحاً حتى 11:00 مساءً",
