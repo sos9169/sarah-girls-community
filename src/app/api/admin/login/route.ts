@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   try {
     if (process.env.NODE_ENV === "production" && !isAdminSessionSecretConfigured()) {
       return NextResponse.json(
-        { ok: false, error: "إعداد جلسات الأدمن ناقص في Vercel. أضيفي ADMIN_SESSION_SECRET بطول 32 حرفاً أو أكثر." },
+        { ok: false, error: "إعداد دخول الأدمن ناقص في Vercel. أضيفي ADMIN_SESSION_SECRET (32 حرفاً أو أكثر) وADMIN_PASSWORD (12 حرفاً أو أكثر)." },
         { status: 503 },
       );
     }

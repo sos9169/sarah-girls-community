@@ -14,7 +14,8 @@ function getSecret() {
 
 export function isAdminSessionSecretConfigured() {
   const secret = process.env.ADMIN_SESSION_SECRET;
-  return Boolean(secret && secret.length >= 32);
+  const password = process.env.ADMIN_PASSWORD;
+  return Boolean(secret && secret.length >= 32 && password && password.length >= 12);
 }
 
 export function getAdminPassword() {
