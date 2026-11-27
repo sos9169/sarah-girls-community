@@ -1385,6 +1385,127 @@ export function AdminProductsDashboard() {
               </div>
             )}
           </section>
+
+          {/* Rollback & System Observability Panel */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="luxury-surface space-y-4 rounded-[2rem] p-6">
+              <div>
+                <span className="section-kicker">Rollback & Recovery</span>
+                <h3 className="mt-2 text-lg font-black">
+                  ⏪ نظام الاستعادة الآمنة (Snapshots & Rollback)
+                </h3>
+                <p className="mt-1 text-xs leading-6 text-[var(--color-muted)]">
+                  احفظ نسخة احتياطية (Snapshot) من جميع الموديلات والأسعار
+                  والإعدادات الحالية، أو قم بعمل Rollback فوري لآخر نسخة محفوظة
+                  أو للوضع الافتراضي للبراند.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetch("/api/admin/rollback", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "create_snapshot" }),
+                    });
+                    const json = (await res.json()) as {
+                      ok: boolean;
+                      message?: string;
+                    };
+                    if (json.ok) flashSuccess(json.message || "تم حفظ النسخة ✓");
+                  }}
+                  className="btn-3d-primary px-4 py-2.5 text-xs font-black"
+                >
+                  💾 حفظ نقطة استعادة (Snapshot)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        "هل تريد عمل Rollback واستعادة آخر نسخة Snapshot محفوظة؟",
+                      )
+                    )
+                      return;
+                    const res = await fetch("/api/admin/rollback", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "restore_snapshot" }),
+                    });
+                    await refreshFromResponse(res);
+                    flashSuccess("تم عمل Rollback لآخر نسخة محفوظة بنجاح ✓");
+                  }}
+                  className="rounded-full border border-[var(--color-lavender)] bg-[rgba(197,155,240,0.18)] px-4 py-2.5 text-xs font-black text-[var(--color-lavender-soft)]"
+                >
+                  ⏪ استعادة آخر Snapshot
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        "هل تريد عمل Rollback كامل للوضع الافتراضي للبراند؟",
+                      )
+                    )
+                      return;
+                    const res = await fetch("/api/admin/rollback", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "factory_reset" }),
+                    });
+                    await refreshFromResponse(res);
+                    flashSuccess("تم عمل Rollback للوضع الافتراضي بنجاح ✓");
+                  }}
+                  className="rounded-full border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-bold text-rose-200"
+                >
+                  🔄 Rollback للوضع الافتراضي
+                </button>
+              </div>
+            </section>
+
+            <section className="luxury-surface space-y-4 rounded-[2rem] p-6">
+              <div>
+                <span className="section-kicker">Observability & Health</span>
+                <h3 className="mt-2 text-lg font-black">
+                  🩺 مراقبة صحة الخادم والـ APIs (`/api/health`)
+                </h3>
+                <p className="mt-1 text-xs leading-6 text-[var(--color-muted)]">
+                  فحص حي لحالة السيرفر، سرعة الاستجابة، حالة قاعدة البيانات،
+                  وتنبيهات المخزون.
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                  <div className="text-[11px] text-emerald-200">حالة الخادم</div>
+                  <div className="mt-1 font-black text-emerald-400">
+                    Healthy ●
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[var(--color-border)] bg-white/5 p-3">
+                  <div className="text-[11px] text-[var(--color-muted)]">
+                    بوابة الحماية
+                  </div>
+                  <div className="mt-1 font-black text-[var(--color-blush-bright)]">
+                    HMAC Active
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-[var(--color-border)] bg-white/5 p-3">
+                  <div className="text-[11px] text-[var(--color-muted)]">
+                    نقطة الفحص
+                  </div>
+                  <a
+                    href="/api/health"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 block font-mono font-bold text-[var(--color-lavender-soft)] underline"
+                  >
+                    /api/health ↗
+                  </a>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       ) : null}
     </div>

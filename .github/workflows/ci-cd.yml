@@ -1,0 +1,29 @@
+name: Sarah Girls Community CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Automated Tests (Security, Assets, 3D CSS, Routes)
+        run: npm test
+
+      - name: Build Production Next.js Bundle
+        run: npm run build
