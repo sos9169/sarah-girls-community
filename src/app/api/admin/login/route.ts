@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   createSessionToken,
+  isAdminSessionSecretConfigured,
   SESSION_COOKIE,
   SESSION_MAX_AGE_SECONDS,
   verifyPassword,
@@ -10,6 +11,12 @@ import { readStore } from "@/lib/admin-product-store";
 
 export async function POST(request: Request) {
   try {
+    if (process.env.NODE_ENV === "production" && !isAdminSessionSecretConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "إعداد جلسات الأدمن ناقص في Vercel. أضيفي ADMIN_SESSION_SECRET بطول 32 حرفاً أو أكثر." },
+        { status: 503 },
+      );
+    }
     const body = (await request.json()) as { password?: string };
     const password = (body.password ?? "").trim();
 

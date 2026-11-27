@@ -12,6 +12,11 @@ function getSecret() {
   return secret;
 }
 
+export function isAdminSessionSecretConfigured() {
+  const secret = process.env.ADMIN_SESSION_SECRET;
+  return Boolean(secret && secret.length >= 32);
+}
+
 export function getAdminPassword() {
   return process.env.ADMIN_PASSWORD || "241001";
 }
@@ -64,9 +69,14 @@ export async function verifySessionToken(token: string | undefined | null) {
   const [expiresRaw, nonce, signature] = parts;
   const expires = Number(expiresRaw);
   if (!Number.isFinite(expires) || expires < Date.now()) return false;
-  const expected = await sign(`${expiresRaw}.${nonce}`);
-  const encoder = new TextEncoder();
-  return timingSafeEqual(encoder.encode(signature), encoder.encode(expected));
+  try {
+    const expected = await sign(`${expiresRaw}.${nonce}`);
+    const encoder = new TextEncoder();
+    return timingSafeEqual(encoder.encode(signature), encoder.encode(expected));
+  } catch {
+    // Missing production configuration must reject the session, not crash middleware.
+    return false;
+  }
 }
 
 export async function verifyPassword(attempt: string, customStoredPassword?: string) {
