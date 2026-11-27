@@ -10,15 +10,20 @@ import { brandProfile, defaultSiteSettings } from "@/lib/site-data";
 export function SiteHeader({
   activeLogo,
   settings,
+  lang = "ar",
+  onToggleLang,
 }: {
   activeLogo?: string;
   settings?: BrandSiteSettings;
+  lang?: "ar" | "en";
+  onToggleLang?: () => void;
 }) {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [logoSrc, setLogoSrc] = useState(activeLogo || brandProfile.defaultLogo);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const site = settings || defaultSiteSettings;
+  const isEn = lang === "en";
 
   useEffect(() => {
     if (activeLogo) setLogoSrc(activeLogo);
@@ -46,11 +51,15 @@ export function SiteHeader({
   return (
     <header
       className="sticky top-0 z-50 w-full border-b border-[var(--header-border)] bg-[var(--header-bg)] backdrop-blur-2xl"
-      dir="rtl"
+      dir={isEn ? "ltr" : "rtl"}
     >
       {/* Top Promotional Announcement Strip */}
       <div className="border-b border-[rgba(244,143,177,0.16)] bg-[linear-gradient(90deg,rgba(244,143,177,0.16),rgba(197,155,240,0.22),rgba(244,143,177,0.16))] px-3 py-1.5 text-center text-[11px] font-extrabold text-[var(--color-ink)] sm:text-xs">
-        <p className="line-clamp-1">{site.promoBannerText}</p>
+        <p className="line-clamp-1">
+          {isEn
+            ? site.promoBannerTextEn || defaultSiteSettings.promoBannerTextEn
+            : site.promoBannerText}
+        </p>
       </div>
 
       <div className="container-shell flex items-center justify-between gap-2 py-2.5 sm:gap-3 sm:py-3.5">
@@ -69,12 +78,16 @@ export function SiteHeader({
               <span className="truncate text-sm font-black tracking-tight text-[var(--color-ink)] sm:text-lg md:text-xl">
                 {site.brandName}
               </span>
-              <span className="hidden rounded-full bg-[rgba(244,143,177,0.18)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-blush-bright)] xl:inline-block">
-                {site.arabicName}
-              </span>
+              {!isEn ? (
+                <span className="hidden rounded-full bg-[rgba(244,143,177,0.18)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-blush-bright)] xl:inline-block">
+                  {site.arabicName}
+                </span>
+              ) : null}
             </div>
             <p className="truncate text-[10px] text-[var(--color-muted)] sm:text-xs">
-              {site.tagline}
+              {isEn
+                ? site.taglineEn || defaultSiteSettings.taglineEn
+                : site.tagline}
             </p>
           </div>
         </Link>
@@ -84,35 +97,46 @@ export function SiteHeader({
             href="/#runway-3d"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            أحدث الكولكشن
+            {isEn ? "3D Runway" : "أحدث الكولكشن"}
           </Link>
           <Link
             href="/#catalog"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            الموديلات والأسعار
+            {isEn ? "Catalog & Prices" : "الموديلات والأسعار"}
           </Link>
           <Link
             href="/#features"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            مميزات البراند
+            {isEn ? "Why Us" : "مميزات البراند"}
           </Link>
           <Link
             href="/#size-guide"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            دليل المقاسات
+            {isEn ? "Size Guide" : "دليل المقاسات"}
           </Link>
           <Link
             href="/#community"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            مجتمعنا وتواصلي معنا
+            {isEn ? "Community" : "تواصلي معنا"}
           </Link>
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {onToggleLang ? (
+            <button
+              type="button"
+              onClick={onToggleLang}
+              className="flex h-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] px-3 text-xs font-black transition hover:border-[var(--color-blush)] sm:h-10"
+              title={isEn ? "التحويل للعربية" : "Switch to English"}
+            >
+              {isEn ? "عربي" : "EN"}
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={toggleTheme}
@@ -120,18 +144,22 @@ export function SiteHeader({
             title={
               theme === "dark" ? "الوضع النهاري الوردي" : "الوضع الليلي الفخم"
             }
-            aria-label="تغيير المظهر"
+            aria-label="Toggle Theme"
           >
             {theme === "dark" ? "☀️" : "🌙"}
           </button>
 
           <a
-            href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent("أهلاً Sarah Girls Community 🌸 عايزة أستفسر عن الموديلات المتاحة والأسعار!")}`}
+            href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+              isEn
+                ? `Hello ${site.brandName} 🌸 I'd like to inquire about your latest collection!`
+                : `أهلاً ${site.brandName} 🌸 عايزة أستفسر عن الموديلات المتاحة والأسعار!`,
+            )}`}
             target="_blank"
             rel="noreferrer"
             className="btn-3d-primary px-3 py-2 text-[11px] sm:px-5 sm:py-2.5 sm:text-xs md:text-sm"
           >
-            <span>واتساب</span>
+            <span>{isEn ? "WhatsApp" : "واتساب"}</span>
             <span>✨</span>
           </a>
 
@@ -139,7 +167,7 @@ export function SiteHeader({
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] text-base lg:hidden"
-            aria-label="القائمة"
+            aria-label="Menu"
           >
             {mobileOpen ? "✕" : "☰"}
           </button>
@@ -154,35 +182,35 @@ export function SiteHeader({
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              ✨ أحدث الكولكشن والعروض
+              {isEn ? "✨ 3D Runway Showcase" : "✨ أحدث الكولكشن والعروض"}
             </Link>
             <Link
               href="/#catalog"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              👗 تصفحي الموديلات والأسعار
+              {isEn ? "👗 Catalog & Prices" : "👗 تصفحي الموديلات والأسعار"}
             </Link>
             <Link
               href="/#features"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              🌸 مميزات براند سارة
+              {isEn ? "🌸 Brand Features" : "🌸 مميزات براند سارة"}
             </Link>
             <Link
               href="/#size-guide"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              📏 جدول ودليل المقاسات
+              {isEn ? "📏 Size Guide" : "📏 جدول ودليل المقاسات"}
             </Link>
             <Link
               href="/#community"
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              🎵 تيك توك وجروب الفيسبوك
+              {isEn ? "🎵 TikTok & Facebook Group" : "🎵 تيك توك وجروب الفيسبوك"}
             </Link>
             <a
               href={`https://wa.me/${site.whatsapp}`}
@@ -190,7 +218,9 @@ export function SiteHeader({
               rel="noreferrer"
               className="btn-3d-primary mt-2 py-3 text-center text-xs"
             >
-              تواصلي معنا واتساب ({site.phone}) ✨
+              {isEn
+                ? `Order on WhatsApp (${site.phone}) ✨`
+                : `تواصلي معنا واتساب (${site.phone}) ✨`}
             </a>
           </div>
         </div>

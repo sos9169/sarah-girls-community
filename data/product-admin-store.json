@@ -13,5 +13,56 @@
     }
   },
   "customCategories": [],
-  "selectedBrandLogo": "/logos/logo_concept_4_line_art.jpg"
+  "selectedBrandLogo": "/logos/logo_concept_4_line_art.jpg",
+  "siteSettings": {
+    "brandName": "Sarah Girls Community",
+    "arabicName": "سارة جيرلز كوميونيتي",
+    "tagline": "وجهتكِ الأولى للأناقة الشبابية والأزياء العصرية",
+    "taglineEn": "Your #1 Destination for Youthful & Chic Women's Fashion",
+    "heroBadge": "✨ الكولكشن الجديد متاح الآن — شحن لجميع المحافظات",
+    "heroBadgeEn": "✨ New Collection Available Now — Fast Nationwide Shipping",
+    "heroTitle": "تألقي بإطلالة تخطف الأنظار مع",
+    "heroTitleEn": "Shine With a Head-Turning Look From",
+    "heroHighlight": "Sarah Girls Community",
+    "heroSubtitle": "تشكيلة حصرية من أزياء البنات والسيدات مصممة بعناية لتجمع بين الراحة، الأنوثة، وأحدث صيحات الموضة. اختاري مقاسكِ ولونكِ المفضل واطلبيه فوراً لباب البيت.",
+    "heroSubtitleEn": "An exclusive collection of trendy women's fashion crafted for comfort, femininity, and modern street-chic style. Pick your size & color and order straight to your doorstep.",
+    "promoBannerText": "🔥 عروض الكولكشن الجديد: خصومات تصل إلى 25% لفترة محدودة",
+    "promoBannerTextEn": "🔥 New Collection Offers: Up to 25% Off for a Limited Time",
+    "marqueeItems": [
+      "🌸 SARAH GIRLS COMMUNITY — أزياء عصرية للبنات والسيدات",
+      "✨ خامات مختارة بعناية وتقفيل عالي الجودة",
+      "🦋 استبدال واسترجاع مرن ومعاينة الطلب عند الاستلام",
+      "📞 للطلب والاستفسار واتساب: 01091286997",
+      "🎵 تابعينا على تيك توك @girls.community4",
+      "💜 شحن سريع وآمن لجميع محافظات مصر"
+    ],
+    "phone": "01091286997",
+    "whatsapp": "201091286997",
+    "tiktokUrl": "https://www.tiktok.com/@girls.community4?_r=1&_t=ZS-9BkbcXXXo9t",
+    "tiktokHandle": "@girls.community4",
+    "facebookGroupUrl": "https://www.facebook.com/share/g/1A4nXUyZ7u/?mibextid=wwXIfr",
+    "facebookLabel": "جروب Sarah Girls Community الرسمي",
+    "shippingNote": "توصيل سريع خلال 2 إلى 4 أيام عمل لجميع المحافظات مع إمكانية المعاينة",
+    "shippingNoteEn": "Fast 2–4 business days delivery across Egypt with cash on delivery & inspection",
+    "returnPolicyNote": "سياسة استبدال واسترجاع مرنة خلال 14 يوماً لضمان راحتكِ التامة",
+    "returnPolicyNoteEn": "Flexible 14-day exchange & return policy for complete peace of mind",
+    "workingHours": "يومياً من 10:00 صباحاً حتى 11:00 مساءً",
+    "workingHoursEn": "Daily from 10:00 AM to 11:00 PM"
+  },
+  "adminPassword": "241001",
+  "liveMetrics": {
+    "siteVisits": 1,
+    "whatsappClicks": 0
+  },
+  "liveActivity": [
+    {
+      "id": "act-1795790613465-8ek",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Windows PC",
+      "createdAt": "2026-11-27T14:43:33.465Z"
+    }
+  ],
+  "updatedAt": "2026-11-27T14:43:33.465Z"
 }

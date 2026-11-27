@@ -6,11 +6,17 @@ import { useState } from "react";
 
 import type {
   ProductCategory,
+  ProductColorOption,
   ProductItem,
   ProductSize,
   ProductStatus,
 } from "@/lib/product-types";
-import { allProductSizes, brandProfile, categoryLabels } from "@/lib/site-data";
+import {
+  allProductSizes,
+  brandProfile,
+  categoryLabels,
+  fashionColorPresets,
+} from "@/lib/site-data";
 
 export function AdminProductForm({
   initialProduct,
@@ -28,6 +34,9 @@ export function AdminProductForm({
   const [collectionName, setCollectionName] = useState(
     initialProduct?.collectionName ?? "كولكشن سارة الجديد",
   );
+  const [collectionNameEn, setCollectionNameEn] = useState(
+    initialProduct?.collectionNameEn ?? "",
+  );
   const [price, setPrice] = useState(String(initialProduct?.price ?? 950));
   const [oldPrice, setOldPrice] = useState(
     initialProduct?.oldPrice ? String(initialProduct.oldPrice) : "1200",
@@ -35,14 +44,29 @@ export function AdminProductForm({
   const [sizes, setSizes] = useState<ProductSize[]>(
     initialProduct?.sizes ?? ["S", "M", "L"],
   );
+  const [colors, setColors] = useState<ProductColorOption[]>(
+    initialProduct?.colors?.length
+      ? initialProduct.colors
+      : [
+          { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+          { name: "لافندر باستيل", nameEn: "Pastel Lavender", hex: "#c59bf0" },
+        ],
+  );
+  const [customColorName, setCustomColorName] = useState("");
+  const [customColorHex, setCustomColorHex] = useState("#f48fb1");
+
   const [fabric, setFabric] = useState(
     initialProduct?.fabric ?? "قطن ناعم عالي الجودة",
   );
+  const [fabricEn, setFabricEn] = useState(initialProduct?.fabricEn ?? "");
   const [stockCount, setStockCount] = useState(
     String(initialProduct?.stockCount ?? 15),
   );
   const [description, setDescription] = useState(
     initialProduct?.description ?? "",
+  );
+  const [descriptionEn, setDescriptionEn] = useState(
+    initialProduct?.descriptionEn ?? "",
   );
   const [imageUrl, setImageUrl] = useState(
     initialProduct?.image ??
@@ -54,12 +78,16 @@ export function AdminProductForm({
   const [discountBadge, setDiscountBadge] = useState(
     initialProduct?.discountBadge ?? "وصل حديثاً",
   );
+  const [discountBadgeEn, setDiscountBadgeEn] = useState(
+    initialProduct?.discountBadgeEn ?? "",
+  );
   const [isFeatured3D, setIsFeatured3D] = useState(
     initialProduct?.isFeatured3D ?? true,
   );
   const [isBestSeller, setIsBestSeller] = useState(
     initialProduct?.isBestSeller ?? false,
   );
+  const [isTranslating, setIsTranslating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
@@ -81,12 +109,93 @@ export function AdminProductForm({
     );
   }
 
+  function toggleColorPreset(preset: ProductColorOption) {
+    setColors((prev) => {
+      const exists = prev.some(
+        (c) => c.hex.toLowerCase() === preset.hex.toLowerCase(),
+      );
+      return exists
+        ? prev.filter((c) => c.hex.toLowerCase() !== preset.hex.toLowerCase())
+        : [...prev, preset];
+    });
+  }
+
+  function addCustomColor() {
+    if (!customColorName.trim()) return;
+    setColors((prev) => [
+      ...prev,
+      {
+        name: customColorName.trim(),
+        nameEn: customColorName.trim(),
+        hex: customColorHex,
+      },
+    ]);
+    setCustomColorName("");
+  }
+
+  async function runAutoTranslate() {
+    setIsTranslating(true);
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          collectionName,
+          fabric,
+          description,
+          discountBadge,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok: boolean;
+        titleEn?: string;
+        collectionNameEn?: string;
+        fabricEn?: string;
+        descriptionEn?: string;
+        discountBadgeEn?: string;
+      };
+      if (json.ok) {
+        if (json.titleEn) setTitleEn(json.titleEn);
+        if (json.collectionNameEn) setCollectionNameEn(json.collectionNameEn);
+        if (json.fabricEn) setFabricEn(json.fabricEn);
+        if (json.descriptionEn) setDescriptionEn(json.descriptionEn);
+        if (json.discountBadgeEn) setDiscountBadgeEn(json.discountBadgeEn);
+        return json;
+      }
+    } catch {
+      // ignore
+    } finally {
+      setIsTranslating(false);
+    }
+    return null;
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setIsSubmitting(true);
     setError("");
 
     try {
+      // Automatically translate Arabic fields to English on save if English isn't filled yet
+      let finalTitleEn = titleEn;
+      let finalCollectionEn = collectionNameEn;
+      let finalFabricEn = fabricEn;
+      let finalDescEn = descriptionEn;
+      let finalBadgeEn = discountBadgeEn;
+
+      if (!finalTitleEn || !finalDescEn || !finalFabricEn) {
+        const auto = await runAutoTranslate();
+        if (auto) {
+          finalTitleEn = finalTitleEn || auto.titleEn || title;
+          finalCollectionEn =
+            finalCollectionEn || auto.collectionNameEn || collectionName;
+          finalFabricEn = finalFabricEn || auto.fabricEn || fabric;
+          finalDescEn = finalDescEn || auto.descriptionEn || description;
+          finalBadgeEn = finalBadgeEn || auto.discountBadgeEn || discountBadge;
+        }
+      }
+
       const endpoint = isEditing
         ? `/api/admin/products/${initialProduct!.slug}`
         : "/api/admin/products";
@@ -97,17 +206,22 @@ export function AdminProductForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title,
-          titleEn: titleEn || title,
+          titleEn: finalTitleEn || title,
           category,
           categoryLabel: categoryLabels[category],
           collectionName,
+          collectionNameEn: finalCollectionEn || collectionName,
           price: Number(price),
           oldPrice: oldPrice ? Number(oldPrice) : undefined,
           discountBadge,
+          discountBadgeEn: finalBadgeEn || discountBadge,
           sizes,
+          colors,
           fabric,
+          fabricEn: finalFabricEn || fabric,
           stockCount: Number(stockCount),
           description,
+          descriptionEn: finalDescEn || description,
           image: imageUrl,
           imageUrls: [imageUrl],
           status,
@@ -137,7 +251,7 @@ export function AdminProductForm({
       className="luxury-surface holographic-border mx-auto max-w-3xl space-y-6 rounded-[2.25rem] p-6 md:p-10"
       dir="rtl"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span className="section-kicker">
             {isEditing ? "تعديل بيانات الموديل" : "إضافة موديل جديد"}
@@ -145,13 +259,26 @@ export function AdminProductForm({
           <h1 className="mt-2 text-2xl font-black md:text-4xl">
             {isEditing ? `تعديل: ${initialProduct?.title}` : "إضافة قطعة ملابس جديدة"}
           </h1>
+          <p className="mt-1 text-xs text-[var(--color-blush-bright)]">
+            ✨ اكتبي البيانات بالعربية فقط وسيتم ترجمتها تلقائياً للإنجليزية للعملاء!
+          </p>
         </div>
-        <Link
-          href="/admin"
-          className="rounded-full border border-[var(--color-border)] bg-white/5 px-4 py-2 text-xs font-bold"
-        >
-          ← العودة للداش بورد
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void runAutoTranslate()}
+            disabled={isTranslating}
+            className="rounded-full border border-[var(--color-blush)] bg-[rgba(244,143,177,0.16)] px-4 py-2 text-xs font-black text-[var(--color-blush-bright)]"
+          >
+            {isTranslating ? "جاري الترجمة..." : "ترجمة تلقائية للإنجليزية ✨"}
+          </button>
+          <Link
+            href="/admin"
+            className="rounded-full border border-[var(--color-border)] bg-white/5 px-4 py-2 text-xs font-bold"
+          >
+            ← العودة للداش بورد
+          </Link>
+        </div>
       </div>
 
       {error ? (
@@ -170,6 +297,9 @@ export function AdminProductForm({
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
+            onBlur={() => {
+              if (title && !titleEn) void runAutoTranslate();
+            }}
             placeholder="مثال: فستان ساتان وردي بقصة فراشة"
             className="w-full rounded-2xl border border-[var(--color-border)] bg-white/5 px-4 py-3 text-sm outline-none focus:border-[var(--color-blush)]"
           />
@@ -177,13 +307,16 @@ export function AdminProductForm({
 
         <div>
           <label className="mb-1.5 block text-xs font-bold">
-            الاسم بالإنجليزية (أو كود الموديل)
+            الاسم بالإنجليزية{" "}
+            <span className="text-[10px] text-[var(--color-blush-bright)]">
+              (يُترجم تلقائياً ✨)
+            </span>
           </label>
           <input
             type="text"
             value={titleEn}
             onChange={(e) => setTitleEn(e.target.value)}
-            placeholder="Blush Butterfly Satin Dress"
+            placeholder="سيتم التعبئة تلقائياً عند الحفظ أو الترجمة..."
             className="w-full rounded-2xl border border-[var(--color-border)] bg-white/5 px-4 py-3 text-sm outline-none focus:border-[var(--color-blush)]"
           />
         </div>
@@ -289,6 +422,94 @@ export function AdminProductForm({
         </div>
       </div>
 
+      {/* Product Colors Picker */}
+      <div className="space-y-3 rounded-3xl border border-[var(--color-border)] bg-white/5 p-4">
+        <label className="block text-xs font-extrabold">
+          🎨 الألوان المتاحة للموديل (اختاري من الباليتة أو أضيفي لوناً مخصصاً)
+        </label>
+
+        <div className="flex flex-wrap gap-2">
+          {fashionColorPresets.map((preset) => {
+            const selected = colors.some(
+              (c) => c.hex.toLowerCase() === preset.hex.toLowerCase(),
+            );
+            return (
+              <button
+                key={preset.hex}
+                type="button"
+                onClick={() => toggleColorPreset(preset)}
+                className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                  selected
+                    ? "border-2 border-[var(--color-blush)] bg-[rgba(244,143,177,0.2)] text-white"
+                    : "border border-[var(--color-border)] bg-white/5 text-[var(--color-ink-soft)]"
+                }`}
+              >
+                <span
+                  className="h-4 w-4 rounded-full border border-white/50"
+                  style={{ backgroundColor: preset.hex }}
+                />
+                <span>{preset.name}</span>
+                {selected ? <span>✓</span> : null}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Color Adder */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-2">
+          <input
+            type="color"
+            value={customColorHex}
+            onChange={(e) => setCustomColorHex(e.target.value)}
+            className="h-10 w-12 cursor-pointer rounded-xl border border-[var(--color-border)] bg-transparent p-0.5"
+          />
+          <input
+            type="text"
+            value={customColorName}
+            onChange={(e) => setCustomColorName(e.target.value)}
+            placeholder="اسم اللون المخصص (مثال: أوف وايت لؤلؤي)"
+            className="flex-1 rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2 text-xs outline-none"
+          />
+          <button
+            type="button"
+            onClick={addCustomColor}
+            className="rounded-full bg-[var(--color-lavender)] px-4 py-2 text-xs font-black text-[#180824]"
+          >
+            + إضافة لون
+          </button>
+        </div>
+
+        {/* Currently Selected Colors Preview */}
+        {colors.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px]">
+            <span className="text-[var(--color-muted)]">الألوان المختارة:</span>
+            {colors.map((c) => (
+              <span
+                key={`${c.name}-${c.hex}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 font-bold"
+              >
+                <span
+                  className="h-3 w-3 rounded-full"
+                  style={{ backgroundColor: c.hex }}
+                />
+                <span>{c.name}</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setColors((prev) =>
+                      prev.filter((item) => item.hex !== c.hex),
+                    )
+                  }
+                  className="text-rose-300 hover:text-white"
+                >
+                  ✕
+                </button>
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
       <div className="grid gap-4 md:grid-cols-2">
         <div>
           <label className="mb-1.5 block text-xs font-bold">
@@ -316,7 +537,9 @@ export function AdminProductForm({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-bold">أو ضع رابط مباشر لصورة الموديل (URL)</label>
+        <label className="mb-1.5 block text-xs font-bold">
+          أو ضع رابط مباشر لصورة الموديل (URL)
+        </label>
         <input
           type="text"
           value={imageUrl}
@@ -326,11 +549,16 @@ export function AdminProductForm({
       </div>
 
       <div>
-        <label className="mb-1.5 block text-xs font-bold">وصف الموديل والتفاصيل</label>
+        <label className="mb-1.5 block text-xs font-bold">
+          وصف الموديل والتفاصيل (بالعربي — ويُترجم تلقائياً للإنجليزية)
+        </label>
         <textarea
           rows={3}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+          onBlur={() => {
+            if (description && !descriptionEn) void runAutoTranslate();
+          }}
           className="w-full rounded-2xl border border-[var(--color-border)] bg-white/5 px-4 py-3 text-sm outline-none"
         />
       </div>
@@ -373,7 +601,7 @@ export function AdminProductForm({
         className="btn-3d-primary w-full py-4 text-sm font-black"
       >
         {isSubmitting
-          ? "جاري الحفظ..."
+          ? "جاري الحفظ والترجمة التلقائية..."
           : isEditing
             ? "حفظ التعديلات على الموديل ✨"
             : "نشر الموديل في المتجر الآن ✨"}

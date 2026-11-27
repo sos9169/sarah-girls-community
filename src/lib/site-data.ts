@@ -1,6 +1,7 @@
 import type {
   BrandSiteSettings,
   ProductCategory,
+  ProductColorOption,
   ProductItem,
   ProductSize,
 } from "@/lib/product-types";
@@ -9,12 +10,18 @@ export const defaultSiteSettings: BrandSiteSettings = {
   brandName: "Sarah Girls Community",
   arabicName: "سارة جيرلز كوميونيتي",
   tagline: "وجهتكِ الأولى للأناقة الشبابية والأزياء العصرية",
+  taglineEn: "Your #1 Destination for Youthful & Chic Women's Fashion",
   heroBadge: "✨ الكولكشن الجديد متاح الآن — شحن لجميع المحافظات",
-  heroTitle: "تألقي بإطلالة خطفت الأنظار مع",
+  heroBadgeEn: "✨ New Collection Available Now — Fast Nationwide Shipping",
+  heroTitle: "تألقي بإطلالة تخطف الأنظار مع",
+  heroTitleEn: "Shine With a Head-Turning Look From",
   heroHighlight: "Sarah Girls Community",
   heroSubtitle:
-    "مجموعة حصرية من أزياء البنات والسيدات مصممة بعناية لتجمع بين الراحة، الأنوثة، وأحدث صيحات الموضة. اختاري مقاسكِ ولونكِ المفضل واطلبيه فوراً لباب البيت.",
+    "تشكيلة حصرية من أزياء البنات والسيدات مصممة بعناية لتجمع بين الراحة، الأنوثة، وأحدث صيحات الموضة. اختاري مقاسكِ ولونكِ المفضل واطلبيه فوراً لباب البيت.",
+  heroSubtitleEn:
+    "An exclusive collection of trendy women's fashion crafted for comfort, femininity, and modern street-chic style. Pick your size & color and order straight to your doorstep.",
   promoBannerText: "🔥 عروض الكولكشن الجديد: خصومات تصل إلى 25% لفترة محدودة",
+  promoBannerTextEn: "🔥 New Collection Offers: Up to 25% Off for a Limited Time",
   marqueeItems: [
     "🌸 SARAH GIRLS COMMUNITY — أزياء عصرية للبنات والسيدات",
     "✨ خامات مختارة بعناية وتقفيل عالي الجودة",
@@ -30,8 +37,11 @@ export const defaultSiteSettings: BrandSiteSettings = {
   facebookGroupUrl: "https://www.facebook.com/share/g/1A4nXUyZ7u/?mibextid=wwXIfr",
   facebookLabel: "جروب Sarah Girls Community الرسمي",
   shippingNote: "توصيل سريع خلال 2 إلى 4 أيام عمل لجميع المحافظات مع إمكانية المعاينة",
+  shippingNoteEn: "Fast 2–4 business days delivery across Egypt with cash on delivery & inspection",
   returnPolicyNote: "سياسة استبدال واسترجاع مرنة خلال 14 يوماً لضمان راحتكِ التامة",
+  returnPolicyNoteEn: "Flexible 14-day exchange & return policy for complete peace of mind",
   workingHours: "يومياً من 10:00 صباحاً حتى 11:00 مساءً",
+  workingHoursEn: "Daily from 10:00 AM to 11:00 PM",
 };
 
 export const brandProfile = {
@@ -44,7 +54,7 @@ export const brandProfile = {
   tiktokHandle: defaultSiteSettings.tiktokHandle,
   facebookGroupUrl: defaultSiteSettings.facebookGroupUrl,
   facebookLabel: defaultSiteSettings.facebookLabel,
-  defaultLogo: "/logos/logo_concept_1_club.jpg",
+  defaultLogo: "/logos/logo_concept_4_line_art.jpg",
   logoConcepts: [
     {
       id: "concept-1",
@@ -101,6 +111,16 @@ export const categoryLabels: Record<ProductCategory, string> = {
   accessories: "إكسسوارات وشنط",
 };
 
+export const categoryLabelsEn: Record<ProductCategory, string> = {
+  dresses: "Casual & Evening Dresses",
+  "hoodies-streetwear": "Hoodies & Streetwear",
+  "sets-coords": "Co-ord Sets",
+  "tops-blouses": "Tops & Blouses",
+  "skirts-pants": "Skirts & Pants",
+  outerwear: "Jackets & Cardigans",
+  accessories: "Bags & Accessories",
+};
+
 export const allProductSizes: ProductSize[] = [
   "XS",
   "S",
@@ -111,66 +131,91 @@ export const allProductSizes: ProductSize[] = [
   "One Size",
 ];
 
+export const fashionColorPresets: ProductColorOption[] = [
+  { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+  { name: "لافندر باستيل", nameEn: "Pastel Lavender", hex: "#c59bf0" },
+  { name: "أوف وايت كريمي", nameEn: "Cream Off-White", hex: "#fdf6fa" },
+  { name: "أسود مخملي", nameEn: "Velvet Black", hex: "#18181b" },
+  { name: "روز جولد", nameEn: "Rose Gold", hex: "#f7c5a8" },
+  { name: "موف ملكي", nameEn: "Royal Plum", hex: "#6b21a8" },
+  { name: "بيج نود", nameEn: "Nude Beige", hex: "#e6ccb2" },
+  { name: "سماوي ناعم", nameEn: "Baby Blue", hex: "#93c5fd" },
+  { name: "أخضر زمردي", nameEn: "Emerald Green", hex: "#10b981" },
+  { name: "أحمر نبيتي", nameEn: "Burgundy", hex: "#881337" },
+];
+
 export const baseProducts: ProductItem[] = [
   {
     slug: "blush-velvet-hoodie-set",
-    title: "طقم هودي مخمل وردي أوفرسايز — Sisters Club",
-    titleEn: "Blush Velvet Oversized Hoodie Co-ord Set",
+    title: "طقم هودي مخمل أوفرسايز — Sisters Club",
+    titleEn: "Velvet Oversized Hoodie Co-ord Set",
     category: "hoodies-streetwear",
     categoryLabel: categoryLabels["hoodies-streetwear"],
+    categoryLabelEn: categoryLabelsEn["hoodies-streetwear"],
     collectionName: "كولكشن Sisters Club الحصري",
+    collectionNameEn: "Exclusive Sisters Club Collection",
     price: 1250,
     oldPrice: 1550,
     discountBadge: "خصم 20%",
+    discountBadgeEn: "20% OFF",
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "وردي بلاش", hex: "#f48fb1" },
-      { name: "لافندر ناعم", hex: "#c59bf0" },
-      { name: "أوف وايت", hex: "#fdf6fa" },
+      { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+      { name: "لافندر ناعم", nameEn: "Soft Lavender", hex: "#c59bf0" },
+      { name: "أصفر باستيل", nameEn: "Butter Yellow", hex: "#facc15" },
     ],
     fabric: "قطن مخملي ناعم مبطن 100%",
+    fabricEn: "100% Soft Brushed Velvet Cotton",
     stockCount: 18,
     inStock: true,
     isNewArrival: true,
     isBestSeller: true,
     isFeatured3D: true,
     description:
-      "طقم هودي وبنطلون أوفرسايز بتصميم عصري مستوحى من روح Sarah Girls Community، تطريز بارز لشعار البراند مع خامة قطنية فائقة النعومة تمنحكِ إطلالة يومية مريحة وجذابة.",
+      "طقم هودي وبنطلون أوفرسايز بتصميم عصري مستوحى من روح Sarah Girls Community، خامة قطنية فائقة النعومة تمنحكِ إطلالة يومية مريحة وجذابة.",
+    descriptionEn:
+      "Modern oversized hoodie & jogger set inspired by Sarah Girls Community, crafted from ultra-soft cotton for effortless everyday streetwear style.",
     image:
       "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
     gallery: [
       "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=85",
     ],
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 342, orders: 47 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
   {
     slug: "lavender-satin-midi-dress",
-    title: "فستان ساتان لافندر برباط انسيابي",
-    titleEn: "Pastel Lavender Flowing Satin Midi Dress",
+    title: "فستان ساتان انسيابي برباط خصر",
+    titleEn: "Flowing Satin Wrap Midi Dress",
     category: "dresses",
     categoryLabel: categoryLabels.dresses,
+    categoryLabelEn: categoryLabelsEn.dresses,
     collectionName: "كولكشن السهرة الناعم",
+    collectionNameEn: "Soft Evening Collection",
     price: 1480,
     oldPrice: 1750,
     discountBadge: "الأكثر مبيعاً",
+    discountBadgeEn: "Best Seller",
     sizes: ["XS", "S", "M", "L"],
     colors: [
-      { name: "لافندر باستيل", hex: "#c59bf0" },
-      { name: "روز جولد", hex: "#f7c5a8" },
+      { name: "سماوي باستيل", nameEn: "Pastel Sky", hex: "#93c5fd" },
+      { name: "لافندر باستيل", nameEn: "Pastel Lavender", hex: "#c59bf0" },
+      { name: "روز جولد", nameEn: "Rose Gold", hex: "#f7c5a8" },
     ],
     fabric: "ساتان حريري كوري فاخر",
+    fabricEn: "Luxury Korean Silk Satin",
     stockCount: 12,
     inStock: true,
     isNewArrival: true,
     isBestSeller: true,
     isFeatured3D: true,
     description:
-      "فستان ميدي بقصة انسيابية تبرز جمال القوام مع أكمام ناعمة ولمعة ساتان راقية بدرجة اللافندر الباستيل المميزة لبراند سارة.",
+      "فستان ميدي بقصة انسيابية تخطف الأنظار مع أكمام ناعمة ولمعة ساتان راقية تناسب السهرات والمناسبات المميزة.",
+    descriptionEn:
+      "Head-turning midi wrap dress with flowing silhouette and refined satin sheen, tailored for special evenings and chic outings.",
     image:
       "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?auto=format&fit=crop&w=900&q=85",
     gallery: [
@@ -179,32 +224,38 @@ export const baseProducts: ProductItem[] = [
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 518, orders: 64 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
   {
     slug: "pink-butterfly-cropped-cardigan",
-    title: "كارديجان تريكو وردي بأزرار كريستال وفراشات",
+    title: "كارديجان تريكو بأزرار كريستال وفراشات",
     titleEn: "Butterfly Crystal Knit Cropped Cardigan",
     category: "outerwear",
     categoryLabel: categoryLabels.outerwear,
+    categoryLabelEn: categoryLabelsEn.outerwear,
     collectionName: "كولكشن Butterfly Chic",
+    collectionNameEn: "Butterfly Chic Collection",
     price: 890,
     oldPrice: 1100,
     discountBadge: "وصل حديثاً",
+    discountBadgeEn: "New Arrival",
     sizes: ["S", "M", "L", "One Size"],
     colors: [
-      { name: "وردي ناعم", hex: "#ffb2cd" },
-      { name: "موف ليلكي", hex: "#d6b4fc" },
+      { name: "وردي ناعم", nameEn: "Soft Pink", hex: "#ffb2cd" },
+      { name: "موف ليلكي", nameEn: "Lilac", hex: "#d6b4fc" },
     ],
     fabric: "صوف تريكو ناعم مضاد للوبر",
+    fabricEn: "Anti-Pilling Soft Knit Wool",
     stockCount: 25,
     inStock: true,
     isNewArrival: true,
     isBestSeller: false,
     isFeatured3D: true,
     description:
-      "كارديجان تريكو قصير بتفاصيل ضفائر بارزة وأزرار على شكل فراشات لامعة، مثالي للتنسيق مع الجينز أو الجيبات البليسيه.",
+      "كارديجان تريكو قصير بتفاصيل ضفائر بارزة وأزرار لامعة، مثالي للتنسيق مع الجينز أو الجيبات البليسيه.",
+    descriptionEn:
+      "Cropped cable-knit cardigan with shimmering crystal buttons, ideal for pairing with high-waist denim or pleated skirts.",
     image:
       "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=900&q=85",
     gallery: [
@@ -213,7 +264,7 @@ export const baseProducts: ProductItem[] = [
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 275, orders: 31 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
   {
@@ -222,23 +273,29 @@ export const baseProducts: ProductItem[] = [
     titleEn: "SGC Streetwear Cargo & Crop Set",
     category: "sets-coords",
     categoryLabel: categoryLabels["sets-coords"],
+    categoryLabelEn: categoryLabelsEn["sets-coords"],
     collectionName: "كولكشن Streetwear Girls",
+    collectionNameEn: "Streetwear Girls Collection",
     price: 1390,
     oldPrice: 1600,
     discountBadge: "تريند الموسم",
+    discountBadgeEn: "Trending",
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "موف غامق", hex: "#5e35b1" },
-      { name: "روز باودر", hex: "#f8bbd0" },
+      { name: "موف غامق", nameEn: "Deep Purple", hex: "#5e35b1" },
+      { name: "روز باودر", nameEn: "Powder Rose", hex: "#f8bbd0" },
     ],
     fabric: "جبردين ليكرا مرن + قطن ريب",
+    fabricEn: "Stretch Gabardine & Ribbed Cotton",
     stockCount: 9,
     inStock: true,
     isNewArrival: false,
     isBestSeller: true,
     isFeatured3D: true,
     description:
-      "طقم كارجو بجيوب جانبية عصرية مع توب قطني مطبوع بشعار SGC، يجمع بين الأناقة والراحة للخروجات اليومية والجامعة.",
+      "طقم كارجو بجيوب جانبية عصرية مع توب قطني، يجمع بين الأناقة والراحة للخروجات اليومية والجامعة.",
+    descriptionEn:
+      "Trendy cargo co-ord with utility pockets and ribbed cotton top, balancing everyday comfort with bold streetwear aesthetics.",
     image:
       "https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=900&q=85",
     gallery: [
@@ -247,7 +304,7 @@ export const baseProducts: ProductItem[] = [
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 410, orders: 53 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
   {
@@ -256,23 +313,29 @@ export const baseProducts: ProductItem[] = [
     titleEn: "Rose Pleated Skirt & Pullover Set",
     category: "skirts-pants",
     categoryLabel: categoryLabels["skirts-pants"],
+    categoryLabelEn: categoryLabelsEn["skirts-pants"],
     collectionName: "كولكشن Campus Girls",
+    collectionNameEn: "Campus Girls Collection",
     price: 980,
     oldPrice: 1200,
     discountBadge: "عرض خاص",
+    discountBadgeEn: "Special Offer",
     sizes: ["XS", "S", "M", "L"],
     colors: [
-      { name: "وردي فاتح", hex: "#fce4ec" },
-      { name: "لافندر", hex: "#e1bee7" },
+      { name: "وردي فاتح", nameEn: "Light Blush", hex: "#fce4ec" },
+      { name: "لافندر", nameEn: "Lavender", hex: "#e1bee7" },
     ],
     fabric: "كريب معالج + قطن ناعم",
+    fabricEn: "Treated Crepe & Soft Cotton",
     stockCount: 15,
     inStock: true,
     isNewArrival: true,
     isBestSeller: false,
     isFeatured3D: true,
     description:
-      "إطلالة شبابية مبهجة مستوحاة من موضة الـ Preppy Streetwear بلمسة أنثوية ناعمة وألوان الباستيل المريحة للعين.",
+      "إطلالة شبابية مبهجة مستوحاة من موضة الـ Preppy Streetwear بلمسة أنثوية ناعمة وألوان مريحة للعين.",
+    descriptionEn:
+      "Youthful preppy streetwear look featuring a flowing pleated skirt and cozy pullover in soft pastel tones.",
     image:
       "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&w=900&q=85",
     gallery: [
@@ -281,7 +344,7 @@ export const baseProducts: ProductItem[] = [
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 229, orders: 24 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
   {
@@ -290,16 +353,20 @@ export const baseProducts: ProductItem[] = [
     titleEn: "Lilac Puff-Sleeve Organza Top",
     category: "tops-blouses",
     categoryLabel: categoryLabels["tops-blouses"],
+    categoryLabelEn: categoryLabelsEn["tops-blouses"],
     collectionName: "كولكشن Chic Romance",
+    collectionNameEn: "Chic Romance Collection",
     price: 740,
     oldPrice: 920,
     discountBadge: "قطعة مميزة",
+    discountBadgeEn: "Featured",
     sizes: ["S", "M", "L", "XL"],
     colors: [
-      { name: "ليلكي شفاف", hex: "#d1c4e9" },
-      { name: "بلش روز", hex: "#f48fb1" },
+      { name: "ليلكي شفاف", nameEn: "Sheer Lilac", hex: "#d1c4e9" },
+      { name: "بلش روز", nameEn: "Blush Rose", hex: "#f48fb1" },
     ],
     fabric: "أورجانزا حريرية مبطنة بالكامل",
+    fabricEn: "Fully Lined Silk Organza",
     stockCount: 4,
     inStock: true,
     isNewArrival: false,
@@ -307,6 +374,8 @@ export const baseProducts: ProductItem[] = [
     isFeatured3D: true,
     description:
       "بلوزة أنثوية رقيقة بأكمام منفوشة وياقة مزينة بفيونكة انسيابية تناسب الخروجات المسائية والمناسبات الخاصة.",
+    descriptionEn:
+      "Delicate puff-sleeve organza blouse with romantic bow neckline, perfect for evening outings and special occasions.",
     image:
       "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=85",
     gallery: [
@@ -315,7 +384,7 @@ export const baseProducts: ProductItem[] = [
     status: "published",
     source: "base",
     contactWhatsapp: "201091286997",
-    analytics: { views: 312, orders: 39 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: "2026-11-27T10:00:00.000Z",
   },
 ];

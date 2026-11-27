@@ -1230,14 +1230,6 @@ export function AdminProductsDashboard() {
                 لوحة التحكم مخفية تماماً عن الزوار ولا يمكن الدخول إليها إلا عبر
                 رابط <code>/admin</code> والرقم السري.
               </p>
-              <div className="rounded-2xl border border-[var(--color-border)] bg-white/5 p-4">
-                <div className="text-xs text-[var(--color-muted)]">
-                  الرقم السري الحالي الفعال:
-                </div>
-                <div className="mt-1 font-mono text-xl font-black text-[var(--color-blush-bright)]">
-                  {data?.currentPasswordHint || "241001"}
-                </div>
-              </div>
               <div>
                 <label className="mb-1.5 block text-xs font-bold">
                   الرقم السري الجديد

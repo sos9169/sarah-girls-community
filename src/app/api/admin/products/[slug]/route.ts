@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import {
@@ -7,6 +8,7 @@ import {
 import type { ProductItem } from "@/lib/product-types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function GET(
   _request: Request,
@@ -20,7 +22,10 @@ export async function GET(
       { status: 404 },
     );
   }
-  return NextResponse.json({ ok: true, product });
+  return NextResponse.json(
+    { ok: true, product },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function PUT(
@@ -30,7 +35,12 @@ export async function PUT(
   try {
     const updates = (await request.json()) as Partial<ProductItem>;
     const response = await updateProductBySlug(context.params.slug, updates);
-    return NextResponse.json({ ok: true, ...response });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin");
+    return NextResponse.json(
+      { ok: true, ...response },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return NextResponse.json(
       {

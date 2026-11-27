@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import {
@@ -20,10 +21,18 @@ import type {
 } from "@/lib/product-types";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function noStoreJson(data: unknown, status = 200) {
+  return NextResponse.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
+  });
+}
 
 export async function GET() {
   const response = await getAdminProductResponse();
-  return NextResponse.json({ ok: true, ...response });
+  return noStoreJson({ ok: true, ...response });
 }
 
 export async function POST(request: Request) {
@@ -31,10 +40,7 @@ export async function POST(request: Request) {
     const payload = (await request.json()) as Partial<CreateProductPayload>;
 
     if (!payload.title || !payload.title.trim()) {
-      return NextResponse.json(
-        { ok: false, error: "يرجى إدخال اسم الموديل" },
-        { status: 400 },
-      );
+      return noStoreJson({ ok: false, error: "يرجى إدخال اسم الموديل" }, 400);
     }
 
     const created = await createManagedProduct({
@@ -42,35 +48,41 @@ export async function POST(request: Request) {
       titleEn: payload.titleEn?.trim() || payload.title.trim(),
       category: (payload.category as ProductCategory) || "dresses",
       collectionName: payload.collectionName || "كولكشن سارة الجديد",
+      collectionNameEn: payload.collectionNameEn,
       price: Number(payload.price) || 850,
       oldPrice: payload.oldPrice ? Number(payload.oldPrice) : undefined,
       discountBadge: payload.discountBadge,
+      discountBadgeEn: payload.discountBadgeEn,
       sizes: (payload.sizes as ProductSize[]) || ["S", "M", "L"],
       colors: payload.colors?.length
         ? payload.colors
         : [
-            { name: "وردي بلاش", hex: "#f48fb1" },
-            { name: "لافندر", hex: "#c59bf0" },
+            { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+            { name: "لافندر", nameEn: "Lavender", hex: "#c59bf0" },
           ],
       fabric: payload.fabric || "قطن ناعم عالي الجودة",
+      fabricEn: payload.fabricEn,
       stockCount: Number(payload.stockCount ?? 15),
       isNewArrival: payload.isNewArrival ?? true,
       isBestSeller: payload.isBestSeller ?? false,
       isFeatured3D: payload.isFeatured3D ?? true,
       description: payload.description || "",
+      descriptionEn: payload.descriptionEn,
       imageUrls: payload.imageUrls?.length ? payload.imageUrls : [],
       status: payload.status || "published",
       contactWhatsapp: payload.contactWhatsapp,
     });
 
-    return NextResponse.json({ ok: true, ...created });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin");
+    return noStoreJson({ ok: true, ...created });
   } catch (error) {
-    return NextResponse.json(
+    return noStoreJson(
       {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر إضافة الموديل",
       },
-      { status: 400 },
+      400,
     );
   }
 }
@@ -84,51 +96,42 @@ export async function PATCH(request: Request) {
       siteSettings?: Partial<BrandSiteSettings>;
       newPassword?: string;
       newCategoryLabel?: string;
+      newCategoryLabelEn?: string;
       resetAnalytics?: boolean;
     };
 
+    let response;
     if (body.resetAnalytics) {
-      const response = await resetLiveAnalytics();
-      return NextResponse.json({ ok: true, ...response });
-    }
-
-    if (body.newPassword && body.newPassword.trim().length >= 4) {
-      const response = await updateAdminStoredPassword(body.newPassword);
-      return NextResponse.json({ ok: true, ...response });
-    }
-
-    if (body.newCategoryLabel && body.newCategoryLabel.trim()) {
-      const response = await addCustomCategory(body.newCategoryLabel.trim());
-      return NextResponse.json({ ok: true, ...response });
-    }
-
-    if (body.siteSettings) {
-      const response = await updateBrandSiteSettings(body.siteSettings);
-      return NextResponse.json({ ok: true, ...response });
-    }
-
-    if (body.selectedBrandLogo) {
-      const response = await setSelectedBrandLogo(body.selectedBrandLogo);
-      return NextResponse.json({ ok: true, ...response });
-    }
-
-    const slug = (body.slug ?? "").trim();
-    if (!slug) {
-      return NextResponse.json(
-        { ok: false, error: "Slug مطلوب" },
-        { status: 400 },
+      response = await resetLiveAnalytics();
+    } else if (body.newPassword && body.newPassword.trim().length >= 4) {
+      response = await updateAdminStoredPassword(body.newPassword);
+    } else if (body.newCategoryLabel && body.newCategoryLabel.trim()) {
+      response = await addCustomCategory(
+        body.newCategoryLabel.trim(),
+        body.newCategoryLabelEn?.trim(),
       );
+    } else if (body.siteSettings) {
+      response = await updateBrandSiteSettings(body.siteSettings);
+    } else if (body.selectedBrandLogo) {
+      response = await setSelectedBrandLogo(body.selectedBrandLogo);
+    } else {
+      const slug = (body.slug ?? "").trim();
+      if (!slug) {
+        return noStoreJson({ ok: false, error: "Slug مطلوب" }, 400);
+      }
+      response = await updateProductStatus(slug, body.status || "published");
     }
 
-    const response = await updateProductStatus(slug, body.status || "published");
-    return NextResponse.json({ ok: true, ...response });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin");
+    return noStoreJson({ ok: true, ...response });
   } catch (error) {
-    return NextResponse.json(
+    return noStoreJson(
       {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر تحديث البيانات",
       },
-      { status: 400 },
+      400,
     );
   }
 }
@@ -138,21 +141,20 @@ export async function DELETE(request: Request) {
     const body = (await request.json()) as { slug?: string };
     const slug = (body.slug ?? "").trim();
     if (!slug) {
-      return NextResponse.json(
-        { ok: false, error: "Slug مطلوب" },
-        { status: 400 },
-      );
+      return noStoreJson({ ok: false, error: "Slug مطلوب" }, 400);
     }
 
     const response = await deleteProductPermanently(slug);
-    return NextResponse.json({ ok: true, ...response });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin");
+    return noStoreJson({ ok: true, ...response });
   } catch (error) {
-    return NextResponse.json(
+    return noStoreJson(
       {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر حذف الموديل",
       },
-      { status: 400 },
+      400,
     );
   }
 }

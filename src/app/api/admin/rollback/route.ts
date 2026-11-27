@@ -4,14 +4,19 @@ import { NextResponse } from "next/server";
 
 import { getAdminProductResponse, readStore } from "@/lib/admin-product-store";
 import { defaultSiteSettings } from "@/lib/site-data";
+import { kvGetJson, kvSetJson } from "@/lib/cloud-kv";
 
 export const runtime = "nodejs";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "product-admin-store.json");
 const SNAPSHOT_PATH = path.join(DATA_DIR, "product-admin-store.snapshot.json");
+const CLOUD_STORE_KEY = "sarah_girls_community:store_v1";
+const CLOUD_SNAPSHOT_KEY = "sarah_girls_community:snapshot_v1";
 
 export async function GET() {
+  const cloudSnapshot = await kvGetJson(CLOUD_SNAPSHOT_KEY);
+  if (cloudSnapshot) return NextResponse.json({ ok: true, hasSnapshot: true, snapshotUpdatedAt: null });
   try {
     const stat = await fs.stat(SNAPSHOT_PATH);
     return NextResponse.json({
@@ -38,6 +43,7 @@ export async function POST(request: Request) {
 
     if (body.action === "create_snapshot") {
       const current = await readStore();
+      await kvSetJson(CLOUD_SNAPSHOT_KEY, current);
       await fs.writeFile(
         SNAPSHOT_PATH,
         JSON.stringify(current, null, 2),
@@ -51,9 +57,9 @@ export async function POST(request: Request) {
     }
 
     if (body.action === "restore_snapshot") {
-      const raw = await fs.readFile(SNAPSHOT_PATH, "utf-8");
-      const snapshot = JSON.parse(raw);
+      const snapshot = await kvGetJson<Record<string, unknown>>(CLOUD_SNAPSHOT_KEY) ?? JSON.parse(await fs.readFile(SNAPSHOT_PATH, "utf-8"));
       globalThis.__sgcMemoryStore = snapshot;
+      await kvSetJson(CLOUD_STORE_KEY, snapshot);
       await fs.writeFile(STORE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
       const response = await getAdminProductResponse();
       return NextResponse.json({
@@ -78,6 +84,7 @@ export async function POST(request: Request) {
         liveActivity: [],
       };
       globalThis.__sgcMemoryStore = cleanStore;
+      await kvSetJson(CLOUD_STORE_KEY, cleanStore);
       await fs.writeFile(
         STORE_PATH,
         JSON.stringify(cleanStore, null, 2),

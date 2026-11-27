@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import { getAdminPassword } from "@/lib/admin-auth";
+import { kvGetJson, kvSetJson } from "@/lib/cloud-kv";
 import type {
   BrandSiteSettings,
   CreateProductPayload,
@@ -17,73 +18,107 @@ import {
   baseProducts,
   brandProfile,
   categoryLabels,
+  categoryLabelsEn,
   defaultSiteSettings,
 } from "@/lib/site-data";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "product-admin-store.json");
+const CLOUD_STORE_KEY = "sarah_girls_community:store_v1";
 
-const DEFAULT_STORE: ProductAdminStore = {
-  managedProducts: [],
-  productOverrides: [],
-  hiddenProductSlugs: [],
-  productAnalytics: {},
-  customCategories: [],
-  selectedBrandLogo: brandProfile.defaultLogo,
-  siteSettings: defaultSiteSettings,
-  adminPassword: getAdminPassword(),
-  liveMetrics: {
-    siteVisits: 148,
-    whatsappClicks: 36,
-  },
-  liveActivity: [],
-};
+function createDefaultStore(): ProductAdminStore {
+  return {
+    managedProducts: [],
+    productOverrides: [],
+    hiddenProductSlugs: [],
+    productAnalytics: {},
+    customCategories: [],
+    selectedBrandLogo: brandProfile.defaultLogo,
+    siteSettings: { ...defaultSiteSettings },
+    adminPassword: getAdminPassword(),
+    liveMetrics: {
+      siteVisits: 0,
+      whatsappClicks: 0,
+    },
+    liveActivity: [],
+    updatedAt: new Date().toISOString(),
+  };
+}
 
-// Global memory cache fallback for Vercel serverless read-only environments
+function hydrateStore(parsed: Partial<ProductAdminStore>): ProductAdminStore {
+  return {
+    managedProducts: Array.isArray(parsed.managedProducts)
+      ? parsed.managedProducts
+      : [],
+    productOverrides: Array.isArray(parsed.productOverrides)
+      ? parsed.productOverrides
+      : [],
+    hiddenProductSlugs: Array.isArray(parsed.hiddenProductSlugs)
+      ? parsed.hiddenProductSlugs
+      : [],
+    productAnalytics: parsed.productAnalytics ?? {},
+    customCategories: Array.isArray(parsed.customCategories)
+      ? parsed.customCategories
+      : [],
+    selectedBrandLogo: parsed.selectedBrandLogo || brandProfile.defaultLogo,
+    siteSettings: {
+      ...defaultSiteSettings,
+      ...(parsed.siteSettings ?? {}),
+    },
+    adminPassword: parsed.adminPassword || getAdminPassword(),
+    liveMetrics: parsed.liveMetrics ?? { siteVisits: 0, whatsappClicks: 0 },
+    liveActivity: Array.isArray(parsed.liveActivity) ? parsed.liveActivity : [],
+    updatedAt: parsed.updatedAt || new Date().toISOString(),
+  };
+}
+
 declare global {
   // eslint-disable-next-line no-var
   var __sgcMemoryStore: ProductAdminStore | undefined;
 }
 
 export async function readStore(): Promise<ProductAdminStore> {
-  if (globalThis.__sgcMemoryStore) {
-    return globalThis.__sgcMemoryStore;
+  // 1. Always try Cloud Upstash Redis first so Vercel serverless instances stay 100% synced
+  const cloudData = await kvGetJson<Partial<ProductAdminStore>>(CLOUD_STORE_KEY);
+  if (cloudData) {
+    const hydrated = hydrateStore(cloudData);
+    globalThis.__sgcMemoryStore = hydrated;
+    return hydrated;
   }
 
+  // 2. Fallback to local file during local dev or initial migration
   try {
     const raw = await fs.readFile(STORE_PATH, "utf-8");
     const parsed = JSON.parse(raw) as Partial<ProductAdminStore>;
-    const hydrated: ProductAdminStore = {
-      managedProducts: parsed.managedProducts ?? [],
-      productOverrides: parsed.productOverrides ?? [],
-      hiddenProductSlugs: parsed.hiddenProductSlugs ?? [],
-      productAnalytics: parsed.productAnalytics ?? {},
-      customCategories: parsed.customCategories ?? [],
-      selectedBrandLogo: parsed.selectedBrandLogo || brandProfile.defaultLogo,
-      siteSettings: {
-        ...defaultSiteSettings,
-        ...(parsed.siteSettings ?? {}),
-      },
-      adminPassword: parsed.adminPassword || getAdminPassword(),
-      liveMetrics: parsed.liveMetrics ?? { siteVisits: 148, whatsappClicks: 36 },
-      liveActivity: parsed.liveActivity ?? [],
-    };
+    const hydrated = hydrateStore(parsed);
     globalThis.__sgcMemoryStore = hydrated;
+    // Sync initial local store up to Cloud KV
+    await kvSetJson(CLOUD_STORE_KEY, hydrated);
     return hydrated;
   } catch {
-    const clone = JSON.parse(JSON.stringify(DEFAULT_STORE)) as ProductAdminStore;
-    globalThis.__sgcMemoryStore = clone;
-    return clone;
+    if (globalThis.__sgcMemoryStore) {
+      return globalThis.__sgcMemoryStore;
+    }
+    const fresh = createDefaultStore();
+    globalThis.__sgcMemoryStore = fresh;
+    await kvSetJson(CLOUD_STORE_KEY, fresh);
+    return fresh;
   }
 }
 
 async function writeStore(store: ProductAdminStore): Promise<void> {
+  store.updatedAt = new Date().toISOString();
   globalThis.__sgcMemoryStore = store;
+
+  // 1. Save to Cloud Upstash Redis (persistent across all Vercel instances)
+  await kvSetJson(CLOUD_STORE_KEY, store);
+
+  // 2. Also save to local disk when writable (local development)
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf-8");
   } catch {
-    // In serverless environments where disk is read-only, globalThis.__sgcMemoryStore preserves runtime state
+    // Ignore on read-only Vercel filesystem
   }
 }
 
@@ -158,8 +193,7 @@ export async function getAdminProductResponse(): Promise<ProductAdminResponse> {
     customCategories: store.customCategories,
     selectedBrandLogo: store.selectedBrandLogo || brandProfile.defaultLogo,
     siteSettings: store.siteSettings || defaultSiteSettings,
-    currentPasswordHint: store.adminPassword || getAdminPassword(),
-    liveActivity: (store.liveActivity || []).slice(0, 25),
+    liveActivity: (store.liveActivity || []).slice(0, 35),
     stats: {
       totalProducts: all.length,
       publishedCount: visibleProducts.length,
@@ -167,8 +201,8 @@ export async function getAdminProductResponse(): Promise<ProductAdminResponse> {
       totalViews,
       totalOrders,
       lowStockCount,
-      siteVisits: store.liveMetrics?.siteVisits ?? totalViews,
-      whatsappClicks: store.liveMetrics?.whatsappClicks ?? totalOrders,
+      siteVisits: store.liveMetrics?.siteVisits ?? 0,
+      whatsappClicks: store.liveMetrics?.whatsappClicks ?? 0,
     },
   };
 }
@@ -188,37 +222,48 @@ export async function createManagedProduct(
       ? Math.round(((payload.oldPrice - payload.price) / payload.oldPrice) * 100)
       : 0;
 
+  const customCat = store.customCategories.find(
+    (c) => c.value === payload.category,
+  );
+
   const newProduct: ProductItem = {
     slug: uniqueSlug,
     title: payload.title,
     titleEn: payload.titleEn || payload.title,
     category: payload.category,
     categoryLabel:
-      categoryLabels[payload.category] ||
-      store.customCategories.find((c) => c.value === payload.category)?.label ||
-      "أزياء نسائية",
+      categoryLabels[payload.category] || customCat?.label || "أزياء نسائية",
+    categoryLabelEn:
+      categoryLabelsEn[payload.category] || customCat?.labelEn || "Women's Fashion",
     collectionName: payload.collectionName || "كولكشن سارة الجديد",
+    collectionNameEn:
+      payload.collectionNameEn || payload.collectionName || "New Sarah Collection",
     price: Number(payload.price) || 0,
     oldPrice: payload.oldPrice ? Number(payload.oldPrice) : undefined,
     discountBadge:
       payload.discountBadge ||
       (discountPct > 0 ? `خصم ${discountPct}%` : "وصل حديثاً"),
+    discountBadgeEn:
+      payload.discountBadgeEn ||
+      (discountPct > 0 ? `${discountPct}% OFF` : "New Arrival"),
     sizes: payload.sizes?.length
       ? payload.sizes
       : (["S", "M", "L"] as ProductSize[]),
     colors: payload.colors?.length
       ? payload.colors
       : [
-          { name: "وردي بلاش", hex: "#f48fb1" },
-          { name: "لافندر", hex: "#c59bf0" },
+          { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+          { name: "لافندر", nameEn: "Lavender", hex: "#c59bf0" },
         ],
     fabric: payload.fabric || "قطن ناعم عالي الجودة",
+    fabricEn: payload.fabricEn || payload.fabric || "Premium Soft Cotton",
     stockCount: Number(payload.stockCount) || 10,
     inStock: (Number(payload.stockCount) || 10) > 0,
     isNewArrival: payload.isNewArrival ?? true,
     isBestSeller: payload.isBestSeller ?? false,
     isFeatured3D: payload.isFeatured3D ?? true,
     description: payload.description || "",
+    descriptionEn: payload.descriptionEn || payload.description || "",
     image: primaryImage,
     gallery: payload.imageUrls.length ? payload.imageUrls : [primaryImage],
     status: payload.status ?? "published",
@@ -227,7 +272,7 @@ export async function createManagedProduct(
       payload.contactWhatsapp ||
       store.siteSettings.whatsapp ||
       brandProfile.whatsapp,
-    analytics: { views: 1, orders: 0 },
+    analytics: { views: 0, orders: 0 },
     updatedAt: new Date().toISOString(),
   };
 
@@ -332,14 +377,69 @@ export async function updateAdminStoredPassword(
 
 export async function addCustomCategory(
   label: string,
+  labelEn?: string,
 ): Promise<ProductAdminResponse> {
   const store = await readStore();
-  const value = slugify(label);
+  const value = slugify(labelEn || label);
   if (!store.customCategories.some((c) => c.value === value)) {
-    store.customCategories.push({ value, label });
+    store.customCategories.push({ value, label, labelEn: labelEn || label });
     await writeStore(store);
   }
   return getAdminProductResponse();
+}
+
+export async function recordLiveEvent(params: {
+  type: "visit" | "view_product" | "whatsapp_click" | "order";
+  slug?: string;
+  label?: string;
+  path?: string;
+  device?: string;
+}): Promise<void> {
+  const store = await readStore();
+  if (!store.liveMetrics) {
+    store.liveMetrics = { siteVisits: 0, whatsappClicks: 0 };
+  }
+
+  if (params.type === "visit") {
+    store.liveMetrics.siteVisits += 1;
+  } else if (params.type === "whatsapp_click" || params.type === "order") {
+    store.liveMetrics.whatsappClicks += 1;
+  }
+
+  if (params.slug) {
+    const product =
+      baseProducts.find((p) => p.slug === params.slug) ??
+      store.managedProducts.find((p) => p.slug === params.slug);
+    const current = store.productAnalytics[params.slug] ?? {
+      views: product?.analytics.views ?? 0,
+      orders: product?.analytics.orders ?? 0,
+    };
+    if (params.type === "view_product") current.views += 1;
+    if (params.type === "whatsapp_click" || params.type === "order") {
+      current.orders += 1;
+    }
+    store.productAnalytics[params.slug] = current;
+  }
+
+  const entry: LiveActivityEntry = {
+    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+    type: params.type,
+    label:
+      params.label ||
+      (params.type === "visit"
+        ? "زيارة جديدة للمتجر"
+        : params.type === "whatsapp_click"
+          ? "ضغطة تواصل واتساب"
+          : params.type === "order"
+            ? "طلب شراء جديد"
+            : "معاينة موديل"),
+    path: params.path || "/",
+    device: params.device || "متصفح ويب",
+    createdAt: new Date().toISOString(),
+  };
+
+  store.liveActivity = [entry, ...(store.liveActivity || [])].slice(0, 50);
+  await writeStore(store);
 }
 
 export async function recordProductMetric(
@@ -347,40 +447,14 @@ export async function recordProductMetric(
   metric: "views" | "orders",
   deviceInfo?: string,
 ): Promise<{ views: number; orders: number }> {
-  const store = await readStore();
-  const product =
-    baseProducts.find((p) => p.slug === slug) ??
-    store.managedProducts.find((p) => p.slug === slug);
-  const base = product?.analytics ?? { views: 0, orders: 0 };
-
-  const current = store.productAnalytics[slug] ?? { ...base };
-  current[metric] = (current[metric] || 0) + 1;
-  store.productAnalytics[slug] = current;
-
-  if (!store.liveMetrics) {
-    store.liveMetrics = { siteVisits: 148, whatsappClicks: 36 };
-  }
-  if (metric === "views") {
-    store.liveMetrics.siteVisits += 1;
-  } else {
-    store.liveMetrics.whatsappClicks += 1;
-  }
-
-  const entry: LiveActivityEntry = {
-    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+  await recordLiveEvent({
     type: metric === "orders" ? "whatsapp_click" : "view_product",
-    label:
-      metric === "orders"
-        ? `طلب / ضغطة واتساب على: ${product?.title || slug}`
-        : `مشاهدة موديل: ${product?.title || slug}`,
+    slug,
     path: `/#${slug}`,
-    device: deviceInfo || "متصفح ويب / موبايل",
-    createdAt: new Date().toISOString(),
-  };
-
-  store.liveActivity = [entry, ...(store.liveActivity || [])].slice(0, 40);
-  await writeStore(store);
-  return current;
+    device: deviceInfo,
+  });
+  const store = await readStore();
+  return store.productAnalytics[slug] ?? { views: 0, orders: 0 };
 }
 
 export async function resetLiveAnalytics(): Promise<ProductAdminResponse> {
@@ -430,8 +504,8 @@ export async function importProductsFromRows(
       oldPrice,
       sizes,
       colors: [
-        { name: "وردي بلاش", hex: "#f48fb1" },
-        { name: "لافندر", hex: "#c59bf0" },
+        { name: "وردي بلاش", nameEn: "Blush Pink", hex: "#f48fb1" },
+        { name: "لافندر", nameEn: "Lavender", hex: "#c59bf0" },
       ],
       fabric: String(row.fabric || row["الخامة"] || "قطن ناعم ممتاز"),
       stockCount: Number(row.stockCount || row["المخزون"] || 15),

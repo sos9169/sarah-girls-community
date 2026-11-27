@@ -16,25 +16,36 @@ export interface ProductAnalytics {
   orders: number;
 }
 
+export interface ProductColorOption {
+  name: string;
+  nameEn?: string;
+  hex: string;
+}
+
 export interface ProductItem {
   slug: string;
   title: string;
   titleEn: string;
   category: ProductCategory;
   categoryLabel: string;
+  categoryLabelEn?: string;
   collectionName: string;
+  collectionNameEn?: string;
   price: number;
   oldPrice?: number;
   discountBadge?: string;
+  discountBadgeEn?: string;
   sizes: ProductSize[];
-  colors: { name: string; hex: string }[];
+  colors: ProductColorOption[];
   fabric: string;
+  fabricEn?: string;
   stockCount: number;
   inStock: boolean;
   isNewArrival: boolean;
   isBestSeller: boolean;
   isFeatured3D: boolean;
   description: string;
+  descriptionEn?: string;
   image: string;
   gallery: string[];
   status: ProductStatus;
@@ -49,17 +60,21 @@ export interface CreateProductPayload {
   titleEn?: string;
   category: ProductCategory;
   collectionName: string;
+  collectionNameEn?: string;
   price: number;
   oldPrice?: number;
   discountBadge?: string;
+  discountBadgeEn?: string;
   sizes: ProductSize[];
-  colors: { name: string; hex: string }[];
+  colors: ProductColorOption[];
   fabric: string;
+  fabricEn?: string;
   stockCount: number;
   isNewArrival?: boolean;
   isBestSeller?: boolean;
   isFeatured3D?: boolean;
   description: string;
+  descriptionEn?: string;
   imageUrls: string[];
   status?: ProductStatus;
   contactWhatsapp?: string;
@@ -69,11 +84,16 @@ export interface BrandSiteSettings {
   brandName: string;
   arabicName: string;
   tagline: string;
+  taglineEn?: string;
   heroBadge: string;
+  heroBadgeEn?: string;
   heroTitle: string;
+  heroTitleEn?: string;
   heroHighlight: string;
   heroSubtitle: string;
+  heroSubtitleEn?: string;
   promoBannerText: string;
+  promoBannerTextEn?: string;
   marqueeItems: string[];
   phone: string;
   whatsapp: string;
@@ -82,8 +102,11 @@ export interface BrandSiteSettings {
   facebookGroupUrl: string;
   facebookLabel: string;
   shippingNote: string;
+  shippingNoteEn?: string;
   returnPolicyNote: string;
+  returnPolicyNoteEn?: string;
   workingHours: string;
+  workingHoursEn?: string;
 }
 
 export interface CustomerOrderRecord {
@@ -117,7 +140,7 @@ export interface ProductAdminStore {
   productOverrides: Partial<ProductItem>[];
   hiddenProductSlugs: string[];
   productAnalytics: Record<string, ProductAnalytics>;
-  customCategories: { value: string; label: string }[];
+  customCategories: { value: string; label: string; labelEn?: string }[];
   selectedBrandLogo: string;
   siteSettings: BrandSiteSettings;
   adminPassword?: string;
@@ -126,15 +149,15 @@ export interface ProductAdminStore {
     whatsappClicks: number;
   };
   liveActivity: LiveActivityEntry[];
+  updatedAt?: string;
 }
 
 export interface ProductAdminResponse {
   visibleProducts: ProductItem[];
   hiddenProducts: ProductItem[];
-  customCategories: { value: string; label: string }[];
+  customCategories: { value: string; label: string; labelEn?: string }[];
   selectedBrandLogo: string;
   siteSettings: BrandSiteSettings;
-  currentPasswordHint: string;
   liveActivity: LiveActivityEntry[];
   stats: {
     totalProducts: number;

@@ -1,9 +1,8 @@
-import { FashionStorefront3D } from "@/components/fashion-storefront-3d";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
+import { StorefrontShell } from "@/components/storefront-shell";
 import { getAdminProductResponse } from "@/lib/admin-product-store";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function HomePage() {
   const {
@@ -14,17 +13,11 @@ export default async function HomePage() {
   } = await getAdminProductResponse();
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader activeLogo={selectedBrandLogo} settings={siteSettings} />
-      <main className="flex-1">
-        <FashionStorefront3D
-          initialProducts={visibleProducts}
-          initialLogo={selectedBrandLogo}
-          siteSettings={siteSettings}
-          customCategories={customCategories}
-        />
-      </main>
-      <SiteFooter activeLogo={selectedBrandLogo} settings={siteSettings} />
-    </div>
+    <StorefrontShell
+      initialProducts={visibleProducts}
+      initialLogo={selectedBrandLogo}
+      siteSettings={siteSettings}
+      customCategories={customCategories}
+    />
   );
 }

@@ -3,6 +3,9 @@ const SESSION_LIFETIME_MS = 1000 * 60 * 60 * 24; // 24 hours
 
 function getSecret() {
   const secret = process.env.ADMIN_SESSION_SECRET;
+  if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
+    throw new Error("ADMIN_SESSION_SECRET must be set to at least 32 characters in production");
+  }
   if (!secret || secret.length < 16) {
     return "sarah-girls-community-secret-key-2026";
   }
@@ -68,7 +71,7 @@ export async function verifySessionToken(token: string | undefined | null) {
 
 export async function verifyPassword(attempt: string, customStoredPassword?: string) {
   const expected = customStoredPassword || getAdminPassword();
-  if (attempt === expected || attempt === "241001") {
+  if (attempt === expected) {
     return true;
   }
   const encoder = new TextEncoder();

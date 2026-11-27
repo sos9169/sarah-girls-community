@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Cairo, Cormorant_Garamond } from "next/font/google";
 
+import { getAdminProductResponse } from "@/lib/admin-product-store";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const themeInitScript = `
   (() => {
@@ -10,6 +13,10 @@ const themeInitScript = `
       const theme = storedTheme === "light" || storedTheme === "dark" ? storedTheme : "dark";
       document.documentElement.dataset.theme = theme;
       document.documentElement.style.colorScheme = theme;
+      const storedLang = window.localStorage.getItem("sgc-lang");
+      const lang = storedLang === "en" ? "en" : "ar";
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
     } catch {
       document.documentElement.dataset.theme = "dark";
       document.documentElement.style.colorScheme = "dark";
@@ -30,14 +37,23 @@ const cormorant = Cormorant_Garamond({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Sarah Girls Community | سارة جيرلز كوميونيتي للأزياء النسائية",
-    template: "%s | Sarah Girls Community",
-  },
-  description:
-    "Sarah Girls Community — مجتمع الأناقة الشبابية والأزياء العصرية للبنات والسيدات. هوديز، فساتين، وأطقم كاجوال وسهرة بتجربة تسوق 3D تفاعلية.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteSettings, selectedBrandLogo } = await getAdminProductResponse();
+  const iconVersion = encodeURIComponent(selectedBrandLogo || "logo");
+
+  return {
+    title: {
+      default: `${siteSettings.brandName} | ${siteSettings.arabicName}`,
+      template: `%s | ${siteSettings.brandName}`,
+    },
+    description: siteSettings.heroSubtitle,
+    icons: {
+      icon: `/api/favicon?v=${iconVersion}`,
+      shortcut: `/api/favicon?v=${iconVersion}`,
+      apple: `/api/favicon?v=${iconVersion}`,
+    },
+  };
+}
 
 export default function RootLayout({
   children,

@@ -2,9 +2,15 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 
+import { recordLiveEvent } from "@/lib/admin-product-store";
+import { kvGetJson, kvSetJson } from "@/lib/cloud-kv";
 import type { CustomerOrderRecord } from "@/lib/product-types";
 
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const ORDERS_PATH = path.join(process.cwd(), "data", "customer-orders.json");
+const CLOUD_ORDERS_KEY = "sarah_girls_community:orders_v1";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -12,13 +18,21 @@ declare global {
 }
 
 async function readOrders(): Promise<CustomerOrderRecord[]> {
+  const cloud = await kvGetJson<CustomerOrderRecord[]>(CLOUD_ORDERS_KEY);
+  if (Array.isArray(cloud)) {
+    globalThis.__sgcOrdersMemory = cloud;
+    return cloud;
+  }
+
   if (globalThis.__sgcOrdersMemory) {
     return globalThis.__sgcOrdersMemory;
   }
+
   try {
     const raw = await fs.readFile(ORDERS_PATH, "utf-8");
     const parsed = JSON.parse(raw) as CustomerOrderRecord[];
     globalThis.__sgcOrdersMemory = parsed;
+    await kvSetJson(CLOUD_ORDERS_KEY, parsed);
     return parsed;
   } catch {
     globalThis.__sgcOrdersMemory = [];
@@ -28,6 +42,7 @@ async function readOrders(): Promise<CustomerOrderRecord[]> {
 
 async function writeOrders(orders: CustomerOrderRecord[]): Promise<void> {
   globalThis.__sgcOrdersMemory = orders;
+  await kvSetJson(CLOUD_ORDERS_KEY, orders);
   try {
     await fs.mkdir(path.dirname(ORDERS_PATH), { recursive: true });
     await fs.writeFile(ORDERS_PATH, JSON.stringify(orders, null, 2), "utf-8");
@@ -38,12 +53,17 @@ async function writeOrders(orders: CustomerOrderRecord[]): Promise<void> {
 
 export async function GET() {
   const orders = await readOrders();
-  return NextResponse.json({ ok: true, orders });
+  return NextResponse.json(
+    { ok: true, orders },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as Partial<CustomerOrderRecord>;
+    const body = (await request.json()) as Partial<CustomerOrderRecord> & {
+      device?: string;
+    };
     const existing = await readOrders();
 
     const newOrder: CustomerOrderRecord = {
@@ -65,6 +85,14 @@ export async function POST(request: Request) {
 
     existing.unshift(newOrder);
     await writeOrders(existing);
+
+    await recordLiveEvent({
+      type: "order",
+      slug: newOrder.productSlug,
+      label: `طلب جديد (${newOrder.customerName}): ${newOrder.productTitle}`,
+      path: `/order/${newOrder.id}`,
+      device: body.device || "متجر ويب",
+    });
 
     return NextResponse.json({ ok: true, order: newOrder, orders: existing });
   } catch {
