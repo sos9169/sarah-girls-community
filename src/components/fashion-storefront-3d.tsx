@@ -561,7 +561,7 @@ I'd like to confirm my order:
             return (
               <div key={product.slug} className="card-3d group">
                 <article className="card-3d-inner luxury-surface holographic-border flex flex-col overflow-hidden rounded-[1.75rem] sm:rounded-[2rem]">
-                  <div className="relative aspect-[1.05] overflow-hidden">
+                  <div className="product-image-overlay relative aspect-[1.05] overflow-hidden">
                     <Image
                       src={product.image}
                       alt={pTitle}

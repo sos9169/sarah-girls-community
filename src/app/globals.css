@@ -34,6 +34,8 @@
 }
 
 html[data-theme="light"] {
+  --color-blush-bright: #a31655;
+  --color-lavender-soft: #654078;
   --color-cream: #fff8fb;
   --color-surface: rgba(255, 255, 255, 0.9);
   --color-surface-strong: #ffffff;
@@ -384,6 +386,22 @@ html[data-theme="light"] .gradient-text-pink {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Keep brand accents readable on light surfaces while preserving pale labels
+   over the dark product photography. */
+html[data-theme="light"] .float-badge-3d {
+  --color-blush-bright: #ffd0e2;
+}
+
+html[data-theme="light"] .runway-item-3d [class*="text-[var(--color-lavender-soft)]"],
+html[data-theme="light"] .product-image-overlay [class*="text-[var(--color-lavender-soft)]"] {
+  color: #f2ddff;
+}
+
+html[data-theme="light"] .site-footer {
+  --color-blush-bright: #ffd0e2;
+  --color-lavender-soft: #e4d0fa;
 }
 
 .hero-grid-3d {

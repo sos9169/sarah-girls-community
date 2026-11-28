@@ -19,7 +19,7 @@ export function SiteFooter({
 
   return (
     <footer
-      className="mt-20 border-t border-[var(--color-border)] bg-[rgba(14,6,21,0.96)] py-14 text-white"
+      className="site-footer mt-20 border-t border-[var(--color-border)] bg-[rgba(14,6,21,0.96)] py-14 text-white"
       dir={isEn ? "ltr" : "rtl"}
     >
       <div className="container-shell grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
