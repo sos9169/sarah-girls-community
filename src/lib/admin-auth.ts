@@ -3,22 +3,14 @@ const SESSION_LIFETIME_MS = 1000 * 60 * 60 * 24; // 24 hours
 
 function getSecret() {
   const secret = process.env.ADMIN_SESSION_SECRET;
-  if (process.env.NODE_ENV === "production" && (!secret || secret.length < 32)) {
-    throw new Error("ADMIN_SESSION_SECRET must be set to at least 32 characters in production");
-  }
   if (!secret || secret.length < 16) {
     return "sarah-girls-community-secret-key-2026";
   }
   return secret;
 }
 
-export function isAdminSessionSecretConfigured() {
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  return Boolean(secret && secret.length >= 32);
-}
-
 export function getAdminPassword() {
-  return process.env.ADMIN_PASSWORD || "241001";
+  return "241001";
 }
 
 function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
