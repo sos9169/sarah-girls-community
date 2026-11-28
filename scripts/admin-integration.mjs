@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -14,6 +14,7 @@ const originals = new Map();
 let server;
 let cookie = "";
 let passed = 0;
+let latestServerLogs = "";
 
 async function backupFiles() {
   for (const name of FILES) {
@@ -54,7 +55,7 @@ async function api(route, method = "GET", payload, auth = true) {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(method + " " + route + " returned non-JSON HTTP " + response.status + ": " + text.slice(0, 180));
+    throw new Error(method + " " + route + " returned non-JSON HTTP " + response.status + ": " + text.slice(0, 180) + "\nServer logs:\n" + latestServerLogs.slice(-2400));
   }
   return { response, data };
 }
@@ -72,16 +73,16 @@ function products(data) {
 
 async function waitForServer(logs) {
   for (let i = 0; i < 100; i++) {
-    if (server.exitCode !== null) throw new Error("Next dev server exited: " + logs());
+    if (server.exitCode !== null) throw new Error("Next server exited: " + logs());
     try {
       const response = await fetch(BASE + "/api/health");
       if (response.ok) return;
     } catch {
-      // The dev server is still compiling.
+      // The production server is still starting.
     }
     await delay(400);
   }
-  throw new Error("Timed out waiting for Next dev server: " + logs());
+  throw new Error("Timed out waiting for Next server: " + logs());
 }
 
 await backupFiles();
@@ -96,15 +97,39 @@ try {
     VERCEL: "",
     NEXT_TELEMETRY_DISABLED: "1",
   };
+  const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
+  const build = spawnSync(process.execPath, [nextBin, "build"], {
+    cwd: ROOT,
+    env,
+    stdio: "inherit",
+  });
+  if (build.status !== 0) {
+    throw new Error("Next production build failed with exit code " + build.status);
+  }
+
   server = spawn(
     process.execPath,
-    [path.join(ROOT, "node_modules", "next", "dist", "bin", "next"), "dev", "-p", String(PORT)],
+    [nextBin, "start", "-p", String(PORT)],
     { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] },
   );
   let logs = "";
-  server.stdout.on("data", (chunk) => (logs += chunk.toString()));
-  server.stderr.on("data", (chunk) => (logs += chunk.toString()));
+  server.stdout.on("data", (chunk) => {
+    logs += chunk.toString();
+    latestServerLogs = logs;
+  });
+  server.stderr.on("data", (chunk) => {
+    logs += chunk.toString();
+    latestServerLogs = logs;
+  });
   await waitForServer(() => logs.slice(-1800));
+
+  const homeResponse = await fetch(BASE + "/");
+  assert.equal(homeResponse.status, 200, "storefront should render successfully");
+  const homeHtml = await homeResponse.text();
+  assert.ok(homeHtml.includes("editorial-hero"), "storefront should use the editorial hero");
+  assert.ok(!homeHtml.includes("runway-ring-3d"), "storefront should not render the rotating carousel");
+  assert.ok(homeHtml.includes('aria-expanded="false"'), "mobile navigation should expose its collapsed state");
+  pass("renders the editorial storefront with accessible mobile navigation");
 
   const rejected = await api("/api/admin/login", "POST", { password: "invalid-test-password" }, false);
   assert.equal(rejected.response.status, 401);

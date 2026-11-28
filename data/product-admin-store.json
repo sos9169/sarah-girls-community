@@ -4,12 +4,24 @@
   "hiddenProductSlugs": [],
   "productAnalytics": {
     "blush-velvet-hoodie-set": {
-      "views": 343,
+      "views": 344,
       "orders": 47
     },
     "rose-pleated-tennis-skirt-set": {
-      "views": 230,
+      "views": 231,
       "orders": 24
+    },
+    "sgc-streetwear-cargo-coord": {
+      "views": 1,
+      "orders": 0
+    },
+    "pink-butterfly-cropped-cardigan": {
+      "views": 1,
+      "orders": 0
+    },
+    "lilac-puff-sleeve-organza-blouse": {
+      "views": 2,
+      "orders": 0
     }
   },
   "customCategories": [],
@@ -51,10 +63,130 @@
   },
   "adminPassword": "241001",
   "liveMetrics": {
-    "siteVisits": 1,
-    "whatsappClicks": 0
+    "siteVisits": 9,
+    "whatsappClicks": 1
   },
   "liveActivity": [
+    {
+      "id": "act-1795869407003-oed",
+      "type": "view_product",
+      "label": "فتح طلب: طقم جيبة بليسيه كاجوال مع سويت شيرت",
+      "path": "/#rose-pleated-tennis-skirt-set",
+      "device": "Windows PC",
+      "createdAt": "2026-11-28T12:36:47.003Z"
+    },
+    {
+      "id": "act-1795869082971-22f",
+      "type": "view_product",
+      "label": "فتح طلب: طقم هودي مخمل أوفرسايز — Sisters Club",
+      "path": "/#blush-velvet-hoodie-set",
+      "device": "Windows PC",
+      "createdAt": "2026-11-28T12:31:22.971Z"
+    },
+    {
+      "id": "act-1795868705980-zjv",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T12:25:05.980Z"
+    },
+    {
+      "id": "act-1795868613189-ich",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Windows PC",
+      "createdAt": "2026-11-28T12:23:33.189Z"
+    },
+    {
+      "id": "act-1795866929275-fd4",
+      "type": "whatsapp_click",
+      "label": "ضغطة واتساب (الهيرو)",
+      "path": "/",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:55:29.275Z"
+    },
+    {
+      "id": "act-1795866765595-hhw",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:52:45.595Z"
+    },
+    {
+      "id": "act-1795866031525-dvz",
+      "type": "view_product",
+      "label": "فتح تفاصيل/طلب: بلوزة أورجانزا ليلكي بأكمام منفوشة",
+      "path": "/#lilac-puff-sleeve-organza-blouse",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:40:31.525Z"
+    },
+    {
+      "id": "act-1795865991295-xgs",
+      "type": "view_product",
+      "label": "فتح تفاصيل/طلب: بلوزة أورجانزا ليلكي بأكمام منفوشة",
+      "path": "/#lilac-puff-sleeve-organza-blouse",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:39:51.295Z"
+    },
+    {
+      "id": "act-1795865893628-b5t",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:38:13.628Z"
+    },
+    {
+      "id": "act-1795865587301-5mb",
+      "type": "view_product",
+      "label": "معاينة من الـ 3D: كارديجان تريكو بأزرار كريستال وفراشات",
+      "path": "/#pink-butterfly-cropped-cardigan",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:33:07.301Z"
+    },
+    {
+      "id": "act-1795865585463-fhi",
+      "type": "view_product",
+      "label": "معاينة من الـ 3D: طقم كارجو شبابي كاجوال + توب SGC",
+      "path": "/#sgc-streetwear-cargo-coord",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:33:05.463Z"
+    },
+    {
+      "id": "act-1795865566239-8g9",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Android Mobile",
+      "createdAt": "2026-11-28T11:32:46.239Z"
+    },
+    {
+      "id": "act-1795861787895-exa",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "Windows PC",
+      "createdAt": "2026-11-28T10:29:47.895Z"
+    },
+    {
+      "id": "act-1795860635335-aa1",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "متصفح ويب",
+      "createdAt": "2026-11-28T10:10:35.335Z"
+    },
+    {
+      "id": "act-1795860635116-we4",
+      "type": "visit",
+      "label": "زيارة جديدة للمتجر الرئيسي",
+      "path": "/",
+      "device": "متصفح ويب",
+      "createdAt": "2026-11-28T10:10:35.116Z"
+    },
     {
       "id": "act-1795790613465-8ek",
       "type": "visit",
@@ -64,5 +196,5 @@
       "createdAt": "2026-11-27T14:43:33.465Z"
     }
   ],
-  "updatedAt": "2026-11-27T14:43:33.465Z"
+  "updatedAt": "2026-11-28T12:36:47.003Z"
 }

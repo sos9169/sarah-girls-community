@@ -21,7 +21,6 @@ export function SiteHeader({
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [logoSrc, setLogoSrc] = useState(activeLogo || brandProfile.defaultLogo);
   const [mobileOpen, setMobileOpen] = useState(false);
-
   const site = settings || defaultSiteSettings;
   const isEn = lang === "en";
 
@@ -31,9 +30,7 @@ export function SiteHeader({
 
   useEffect(() => {
     const current = document.documentElement.dataset.theme;
-    if (current === "light" || current === "dark") {
-      setTheme(current);
-    }
+    if (current === "light" || current === "dark") setTheme(current);
   }, []);
 
   function toggleTheme() {
@@ -44,94 +41,47 @@ export function SiteHeader({
     try {
       window.localStorage.setItem("sgc-theme", next);
     } catch {
-      // ignore
+      // Theme persistence is optional when storage is unavailable.
     }
   }
 
+  const navigation = [
+    { href: "/#runway-3d", label: isEn ? "New Arrivals" : "أحدث الكولكشن" },
+    { href: "/#catalog", label: isEn ? "Catalog & Prices" : "الموديلات والأسعار" },
+    { href: "/#features", label: isEn ? "Why Us" : "مميزات البراند" },
+    { href: "/#size-guide", label: isEn ? "Size Guide" : "دليل المقاسات" },
+    { href: "/#community", label: isEn ? "Community" : "تواصلي معنا" },
+  ];
+
   return (
-    <header
-      className="sticky top-0 z-50 w-full border-b border-[var(--header-border)] bg-[var(--header-bg)] backdrop-blur-2xl"
-      dir={isEn ? "ltr" : "rtl"}
-    >
-      {/* Top Promotional Announcement Strip */}
-      <div className="border-b border-[rgba(244,143,177,0.16)] bg-[linear-gradient(90deg,rgba(244,143,177,0.16),rgba(197,155,240,0.22),rgba(244,143,177,0.16))] px-3 py-1.5 text-center text-[11px] font-extrabold text-[var(--color-ink)] sm:text-xs">
-        <p className="line-clamp-1">
-          {isEn
-            ? site.promoBannerTextEn || defaultSiteSettings.promoBannerTextEn
-            : site.promoBannerText}
-        </p>
+    <header className="site-header" dir={isEn ? "ltr" : "rtl"}>
+      <div className="header-announcement">
+        <p>{isEn ? site.promoBannerTextEn || defaultSiteSettings.promoBannerTextEn : site.promoBannerText}</p>
       </div>
 
-      <div className="container-shell flex items-center justify-between gap-2 py-2.5 sm:gap-3 sm:py-3.5">
-        <Link href="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl border-2 border-[var(--color-blush)] bg-white p-0.5 shadow-[0_0_20px_rgba(244,143,177,0.35)] transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12 sm:rounded-2xl">
-            <Image
-              src={logoSrc}
-              alt={site.brandName}
-              fill
-              sizes="48px"
-              className="rounded-lg object-cover sm:rounded-xl"
-            />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-black tracking-tight text-[var(--color-ink)] sm:text-lg md:text-xl">
-                {site.brandName}
-              </span>
-              {!isEn ? (
-                <span className="hidden rounded-full bg-[rgba(244,143,177,0.18)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-blush-bright)] xl:inline-block">
-                  {site.arabicName}
-                </span>
-              ) : null}
-            </div>
-            <p className="truncate text-[10px] text-[var(--color-muted)] sm:text-xs">
-              {isEn
-                ? site.taglineEn || defaultSiteSettings.taglineEn
-                : site.tagline}
-            </p>
-          </div>
+      <div className="container-shell header-main">
+        <Link href="/" className="header-brand" aria-label={site.brandName}>
+          <span className="header-logo">
+            <Image src={logoSrc} alt="" fill sizes="44px" className="object-cover" />
+          </span>
+          <span className="header-brand-copy">
+            <strong>{site.brandName}</strong>
+            <small>{isEn ? site.taglineEn || defaultSiteSettings.taglineEn : site.tagline}</small>
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.04)] px-3 py-1.5 lg:flex">
-          <Link
-            href="/#runway-3d"
-            className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
-          >
-            {isEn ? "New Arrivals" : "أحدث الكولكشن"}
-          </Link>
-          <Link
-            href="/#catalog"
-            className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
-          >
-            {isEn ? "Catalog & Prices" : "الموديلات والأسعار"}
-          </Link>
-          <Link
-            href="/#features"
-            className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
-          >
-            {isEn ? "Why Us" : "مميزات البراند"}
-          </Link>
-          <Link
-            href="/#size-guide"
-            className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
-          >
-            {isEn ? "Size Guide" : "دليل المقاسات"}
-          </Link>
-          <Link
-            href="/#community"
-            className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
-          >
-            {isEn ? "Community" : "تواصلي معنا"}
-          </Link>
+        <nav className="header-desktop-nav" aria-label={isEn ? "Main navigation" : "التنقل الرئيسي"}>
+          {navigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="header-tools">
           {onToggleLang ? (
             <button
               type="button"
               onClick={onToggleLang}
-              className="flex h-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] px-3 text-xs font-black transition hover:border-[var(--color-blush)] sm:h-10"
+              className="header-tool"
               title={isEn ? "التحويل للعربية" : "Switch to English"}
+              aria-label={isEn ? "Switch to Arabic" : "Switch to English"}
             >
               {isEn ? "عربي" : "EN"}
             </button>
@@ -140,90 +90,72 @@ export function SiteHeader({
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] text-sm transition hover:border-[var(--color-blush)] sm:h-10 sm:w-10 sm:text-base"
-            title={
-              theme === "dark" ? "الوضع النهاري الوردي" : "الوضع الليلي الفخم"
-            }
-            aria-label="Toggle Theme"
+            className="header-tool"
+            title={theme === "dark" ? "الوضع النهاري" : "الوضع الليلي"}
+            aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           >
-            {theme === "dark" ? "☀️" : "🌙"}
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              {theme === "dark" ? (
+                <>
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.7" />
+                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </>
+              ) : (
+                <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+              )}
+            </svg>
           </button>
 
           <a
             href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
               isEn
-                ? `Hello ${site.brandName} 🌸 I'd like to inquire about your latest collection!`
-                : `أهلاً ${site.brandName} 🌸 عايزة أستفسر عن الموديلات المتاحة والأسعار!`,
+                ? `Hello ${site.brandName}, I’d like to ask about your collection!`
+                : `أهلاً ${site.brandName}، عايزة أستفسر عن الموديلات المتاحة!`,
             )}`}
             target="_blank"
             rel="noreferrer"
-            className="btn-3d-primary px-3 py-2 text-[11px] sm:px-5 sm:py-2.5 sm:text-xs md:text-sm"
+            className="header-whatsapp"
           >
-            <span>{isEn ? "WhatsApp" : "واتساب"}</span>
-            <span>✨</span>
+            {isEn ? "WhatsApp" : "واتساب"}
           </a>
 
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] text-base lg:hidden"
-            aria-label="Menu"
+            className="header-tool header-menu"
+            aria-label={mobileOpen ? (isEn ? "Close menu" : "إغلاق القائمة") : (isEn ? "Open menu" : "فتح القائمة")}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation"
           >
-            {mobileOpen ? "✕" : "☰"}
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              {mobileOpen ? (
+                <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              )}
+            </svg>
           </button>
         </div>
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-4 lg:hidden">
-          <div className="flex flex-col gap-2 text-sm font-bold">
-            <Link
-              href="/#runway-3d"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
-            >
-              {isEn ? "✨ New Arrivals" : "✨ أحدث الكولكشن والعروض"}
-            </Link>
-            <Link
-              href="/#catalog"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
-            >
-              {isEn ? "👗 Catalog & Prices" : "👗 تصفحي الموديلات والأسعار"}
-            </Link>
-            <Link
-              href="/#features"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
-            >
-              {isEn ? "🌸 Brand Features" : "🌸 مميزات براند سارة"}
-            </Link>
-            <Link
-              href="/#size-guide"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
-            >
-              {isEn ? "📏 Size Guide" : "📏 جدول ودليل المقاسات"}
-            </Link>
-            <Link
-              href="/#community"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
-            >
-              {isEn ? "🎵 TikTok & Facebook Group" : "🎵 تيك توك وجروب الفيسبوك"}
-            </Link>
+        <nav id="mobile-navigation" className="header-mobile-nav" aria-label={isEn ? "Mobile navigation" : "قائمة الموبايل"}>
+          <div className="container-shell header-mobile-links">
+            {navigation.map((item) => (
+              <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)}>
+                {item.label}
+              </Link>
+            ))}
             <a
               href={`https://wa.me/${site.whatsapp}`}
               target="_blank"
               rel="noreferrer"
-              className="btn-3d-primary mt-2 py-3 text-center text-xs"
+              className="header-mobile-whatsapp"
             >
-              {isEn
-                ? `Order on WhatsApp (${site.phone}) ✨`
-                : `تواصلي معنا واتساب (${site.phone}) ✨`}
+              {isEn ? `Order on WhatsApp (${site.phone})` : `تواصلي معنا واتساب (${site.phone})`}
             </a>
           </div>
-        </div>
+        </nav>
       ) : null}
     </header>
   );

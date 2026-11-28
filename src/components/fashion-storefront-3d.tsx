@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type {
   BrandSiteSettings,
@@ -15,6 +15,52 @@ import {
   categoryLabelsEn,
   defaultSiteSettings,
 } from "@/lib/site-data";
+
+function ArrowIcon() {
+  return (
+    <svg className="arrow-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2a9.84 9.84 0 0 0-8.5 14.83L2 22l5.3-1.39A9.85 9.85 0 1 0 12.04 2Zm0 17.97a8.13 8.13 0 0 1-4.15-1.14l-.3-.18-3.14.82.84-3.06-.2-.32a8.14 8.14 0 1 1 6.95 3.88Zm4.46-6.1c-.24-.12-1.44-.71-1.66-.79-.22-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06-.24-.12-1.03-.38-1.96-1.21-.73-.65-1.21-1.45-1.35-1.69-.14-.24-.02-.37.1-.5.11-.1.24-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.42.06-.65.3-.22.24-.84.82-.84 2 0 1.18.86 2.32.98 2.48.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.1.16 1.51.1.46-.07 1.44-.59 1.64-1.16.2-.57.2-1.05.14-1.16-.06-.1-.22-.16-.47-.28Z" />
+    </svg>
+  );
+}
+
+function FeatureIcon({ kind }: { kind: "design" | "quality" | "delivery" | "exchange" }) {
+  if (kind === "delivery") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M3 6h11v11H3V6Zm11 4h4l3 3v4h-7v-7ZM7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === "exchange") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M20 7v5h-5M4 17v-5h5m10.2-4.2A8 8 0 0 0 5.3 6.3L4 8m16 8-1.3 1.7a8 8 0 0 1-9.9-1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (kind === "quality") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="m12 3 2.6 2.1 3.3-.1.9 3.2 2.6 2-1.3 3.1.4 3.3-3.1 1.1-1.9 2.7-3.2-.9-3.2.9-1.9-2.7-3.1-1.1.4-3.3L5.2 10l2.6-2 .9-3.2 3.3.1L12 3Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9 4h6l2 4-2 11H9L7 8l2-4Zm-2 4h10M12 4v15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 export function FashionStorefront3D({
   initialProducts,
@@ -36,8 +82,7 @@ export function FashionStorefront3D({
   const [selectedSize, setSelectedSize] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [maxPrice, setMaxPrice] = useState<number>(3500);
-  const [quickOrderProduct, setQuickOrderProduct] =
-    useState<ProductItem | null>(null);
+  const [quickOrderProduct, setQuickOrderProduct] = useState<ProductItem | null>(null);
   const [chosenSize, setChosenSize] = useState<ProductSize>("M");
   const [chosenColor, setChosenColor] = useState<string>("وردي بلاش");
   const [chosenQty, setChosenQty] = useState<number>(1);
@@ -47,29 +92,59 @@ export function FashionStorefront3D({
   const [customerAddress, setCustomerAddress] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
   const [orderStatusMsg, setOrderStatusMsg] = useState("");
+  const [stageTilt, setStageTilt] = useState({ x: 0, y: 0 });
 
-  // Interactive 3D Hero Stage Rotation (smoothly throttled)
-  const [stageTilt, setStageTilt] = useState({ x: -5, y: 10 });
-  const heroStageRef = useRef<HTMLDivElement>(null);
-
-  const runwayProducts = useMemo(() => {
-    const featured = products.filter((p) => p.isFeatured3D);
-    return (featured.length ? featured : products).slice(0, 6);
+  const heroProducts = useMemo(() => {
+    const featured = products.filter((product) => product.isFeatured3D);
+    return (featured.length ? featured : products).slice(0, 3);
   }, [products]);
 
-  function handleHeroMouseMove(event: React.MouseEvent<HTMLDivElement>) {
-    const rect = heroStageRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const xPct = (event.clientX - rect.left) / rect.width - 0.5;
-    const yPct = (event.clientY - rect.top) / rect.height - 0.5;
+  const heroPrimary = heroProducts.find((product) => product.category === "dresses") || heroProducts[0];
+  const heroSecondary = heroProducts.find((product) => product.slug !== heroPrimary?.slug);
+  const heroDetail = heroProducts.find(
+    (product) => product.slug !== heroPrimary?.slug && product.slug !== heroSecondary?.slug,
+  );
+
+  useEffect(() => {
+    if (!quickOrderProduct) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setQuickOrderProduct(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [quickOrderProduct]);
+
+  function handleHeroPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const horizontal = (event.clientX - rect.left) / rect.width - 0.5;
+    const vertical = (event.clientY - rect.top) / rect.height - 0.5;
     setStageTilt({
-      x: Number((-yPct * 12).toFixed(2)),
-      y: Number((xPct * 16).toFixed(2)),
+      x: Number((-vertical * 4).toFixed(2)),
+      y: Number((horizontal * 6).toFixed(2)),
     });
   }
 
-  function resetHeroMouse() {
-    setStageTilt({ x: -5, y: 10 });
+  function resetHeroPointer() {
+    setStageTilt({ x: 0, y: 0 });
+  }
+
+  function openQuickOrder(product: ProductItem) {
+    trackEvent("view_product", product.slug, `فتح طلب: ${product.title}`);
+    setQuickOrderProduct(product);
+    setChosenSize(product.sizes[0] || "M");
+    setChosenColor(
+      isEn
+        ? product.colors[0]?.nameEn || product.colors[0]?.name || "Blush Pink"
+        : product.colors[0]?.name || "وردي بلاش",
+    );
+    setChosenQty(1);
+    setOrderStatusMsg("");
   }
 
   function trackEvent(
@@ -81,23 +156,18 @@ export function FashionStorefront3D({
       void fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type,
-          slug,
-          label,
-          path: slug ? `/#${slug}` : "/",
-        }),
+        body: JSON.stringify({ type, slug, label, path: slug ? `/#${slug}` : "/" }),
       });
     } catch {
-      // ignore
+      // Analytics must not block the storefront.
     }
   }
 
-  async function handleOrderSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleOrderSubmit(event: React.FormEvent) {
+    event.preventDefault();
     if (!quickOrderProduct) return;
 
-    const pTitle = isEn ? quickOrderProduct.titleEn : quickOrderProduct.title;
+    const productTitle = isEn ? quickOrderProduct.titleEn : quickOrderProduct.title;
     trackEvent("order", quickOrderProduct.slug, `طلب: ${quickOrderProduct.title}`);
 
     await fetch("/api/inquiry", {
@@ -120,9 +190,9 @@ export function FashionStorefront3D({
 
     const totalPrice = quickOrderProduct.price * chosenQty;
     const text = isEn
-      ? `Hello ${site.brandName} 🌸
-I'd like to confirm my order:
-• Item: *${pTitle}*
+      ? `Hello ${site.brandName}
+I’d like to confirm my order:
+• Item: *${productTitle}*
 • Size: ${chosenSize}
 • Color: ${chosenColor}
 • Qty: ${chosenQty}
@@ -132,7 +202,7 @@ I'd like to confirm my order:
 • Phone: ${customerPhone}
 • City: ${customerCity}
 • Address: ${customerAddress}${customerNotes ? `\n• Notes: ${customerNotes}` : ""}`
-      : `أهلاً ${site.brandName} 🌸
+      : `أهلاً ${site.brandName}
 أرغب في تأكيد طلب جديد:
 • الموديل: *${quickOrderProduct.title}*
 • المقاس: ${chosenSize}
@@ -150,10 +220,7 @@ I'd like to confirm my order:
         ? "Order saved! Redirecting you to WhatsApp to confirm delivery..."
         : "تم تسجيل طلبكِ بنجاح! جاري تحويلكِ إلى واتساب خدمة العملاء لتأكيد الشحن...",
     );
-    window.open(
-      `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`,
-      "_blank",
-    );
+    window.open(`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`, "_blank");
   }
 
   const allCategoryOptions = useMemo(() => {
@@ -163,19 +230,17 @@ I'd like to confirm my order:
       value,
       label: isEn ? categoryLabelsEn[value] : label,
     }));
-    const custom = customCategories.map((c) => ({
-      value: c.value,
-      label: isEn ? c.labelEn || c.label : c.label,
+    const custom = customCategories.map((category) => ({
+      value: category.value,
+      label: isEn ? category.labelEn || category.label : category.label,
     }));
     return [...baseEntries, ...custom];
   }, [customCategories, isEn]);
 
   const filteredProducts = useMemo(() => {
     return products.filter((item) => {
-      const matchesCat =
-        !selectedCategory || item.category === selectedCategory;
-      const matchesSize =
-        !selectedSize || item.sizes.includes(selectedSize as ProductSize);
+      const matchesCategory = !selectedCategory || item.category === selectedCategory;
+      const matchesSize = !selectedSize || item.sizes.includes(selectedSize as ProductSize);
       const matchesPrice = item.price <= maxPrice;
       const matchesSearch =
         !searchQuery ||
@@ -191,217 +256,123 @@ I'd like to confirm my order:
           .join(" ")
           .toLowerCase()
           .includes(searchQuery.toLowerCase());
-      return matchesCat && matchesSize && matchesPrice && matchesSearch;
+      return matchesCategory && matchesSize && matchesPrice && matchesSearch;
     });
   }, [products, selectedCategory, selectedSize, maxPrice, searchQuery]);
 
-  const marqueeList = site.marqueeItems?.length
-    ? site.marqueeItems
-    : defaultSiteSettings.marqueeItems;
-
   return (
-    <div
-      className="w-full space-y-12 overflow-x-hidden pb-20 sm:space-y-20"
-      dir={isEn ? "ltr" : "rtl"}
-    >
-      {/* =====================================================================
-          1. 3D INTERACTIVE HERO STAGE & CIRCULAR 360° 3D RUNWAY CAROUSEL
-         ===================================================================== */}
-      <section
-        id="runway-3d"
-        className="relative w-full overflow-hidden pt-4 sm:pt-10 md:pt-14"
-        onMouseMove={handleHeroMouseMove}
-        onMouseLeave={resetHeroMouse}
-        ref={heroStageRef}
-      >
-        <div className="hero-grid-3d pointer-events-none absolute inset-x-0 bottom-0 h-64 opacity-35 sm:h-80" />
-        <div className="orb-3d-pink pointer-events-none absolute -top-10 right-2 h-28 w-28 rounded-full opacity-55 blur-[2px] sm:right-8 sm:h-48 sm:w-48" />
-        <div className="orb-3d-lavender pointer-events-none absolute bottom-10 left-2 h-28 w-28 rounded-full opacity-55 blur-[2px] sm:left-8 sm:h-52 sm:w-52" />
-
-        <div className="container-shell relative z-10 grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-          {/* Brand Copy Column */}
-          <div
-            className={`space-y-4 text-center sm:space-y-6 lg:col-span-6 ${
-              isEn ? "lg:text-left" : "lg:text-right"
-            }`}
-          >
-            <div className="inline-flex max-w-full items-center justify-center lg:justify-start">
-              <span className="section-kicker text-center leading-relaxed">
-                {isEn
-                  ? site.heroBadgeEn || defaultSiteSettings.heroBadgeEn
-                  : site.heroBadge}
-              </span>
-            </div>
-
-            <h1 className="text-[1.65rem] font-black leading-[1.3] tracking-tight sm:text-5xl xl:text-6xl">
-              <span className="block">
-                {isEn
-                  ? site.heroTitleEn || defaultSiteSettings.heroTitleEn
-                  : site.heroTitle}
-              </span>
-              <span className="gradient-text-pink mt-1 block text-[1.85rem] sm:text-5xl xl:text-6xl">
-                {site.heroHighlight}
-              </span>
-            </h1>
-
-            <p className="mx-auto max-w-xl text-xs leading-6 text-[var(--color-ink-soft)] sm:text-base sm:leading-8 lg:mx-0 md:text-lg">
-              {isEn
-                ? site.heroSubtitleEn || defaultSiteSettings.heroSubtitleEn
-                : site.heroSubtitle}
+    <div className="storefront overflow-x-clip pb-20 sm:pb-28" dir={isEn ? "ltr" : "rtl"}>
+      <section id="runway-3d" className="editorial-hero">
+        <div className="editorial-hero-wash" aria-hidden="true" />
+        <div className="container-shell editorial-hero-grid">
+          <div className="editorial-hero-copy editorial-reveal">
+            <p className="editorial-kicker">
+              <span aria-hidden="true" />
+              {isEn ? site.heroBadgeEn || defaultSiteSettings.heroBadgeEn : site.heroBadge}
             </p>
-
-            {/* Primary CTA Buttons */}
-            <div className="grid grid-cols-1 gap-2.5 pt-1 sm:flex sm:flex-wrap sm:items-center sm:justify-center sm:gap-4 lg:justify-start">
-              <a
-                href="#catalog"
-                className="btn-3d-primary w-full px-6 py-3.5 text-sm sm:w-auto sm:px-7 sm:py-4 md:text-base"
-              >
-                <span>
-                  {isEn ? "Shop Collection & Prices" : "تسوقي الكولكشن والأسعار"}
-                </span>
-                <span>🛍️</span>
+            <h1 className="editorial-title">
+              <span>
+                {isEn ? site.heroTitleEn || defaultSiteSettings.heroTitleEn : site.heroTitle}
+              </span>
+              <em>{site.heroHighlight}</em>
+            </h1>
+            <p className="editorial-intro">
+              {isEn ? site.heroSubtitleEn || defaultSiteSettings.heroSubtitleEn : site.heroSubtitle}
+            </p>
+            <div className="editorial-actions">
+              <a href="#catalog" className="editorial-primary-button">
+                {isEn ? "Shop Collection & Prices" : "تسوقي الكولكشن والأسعار"}
+                <ArrowIcon />
               </a>
               <a
                 href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
                   isEn
-                    ? `Hello ${site.brandName} 🌸 I'd like to ask about your latest collection!`
-                    : `أهلاً ${site.brandName} 🌸 عايزة أستفسر عن أحدث الموديلات المتاحة!`,
+                    ? `Hello ${site.brandName}, I’d like to ask about your latest collection!`
+                    : `أهلاً ${site.brandName}، عايزة أستفسر عن أحدث الموديلات المتاحة!`,
                 )}`}
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => trackEvent("whatsapp_click", undefined, "ضغطة واتساب (الهيرو)")}
-                className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] px-6 py-3.5 text-center text-xs font-extrabold text-[var(--color-ink)] backdrop-blur-xl transition hover:border-[var(--color-blush)] hover:bg-[rgba(244,143,177,0.14)] sm:w-auto sm:py-4 sm:text-sm"
+                className="editorial-secondary-button"
               >
-                <span>💬</span>
-                <span>
-                  {isEn ? "Chat With Customer Care" : "تواصلي مع خدمة العملاء"}
-                </span>
+                <WhatsAppIcon />
+                {isEn ? "Chat With Customer Care" : "تواصلي مع خدمة العملاء"}
               </a>
             </div>
-
-            {/* Trust Badges */}
-            <div className="grid grid-cols-3 gap-2 pt-2 sm:gap-3">
-              <div className="glass-panel holographic-border flex flex-col items-center justify-center rounded-2xl px-2 py-2.5 text-center sm:p-4">
-                <div className="text-xs font-black text-[var(--color-blush-bright)] sm:text-lg">
-                  {isEn ? "✨ Luxury Fabrics" : "✨ خامات فاخرة"}
-                </div>
-                <div className="mt-0.5 text-[10px] leading-tight text-[var(--color-muted)] sm:mt-1 sm:text-xs">
-                  {isEn ? "Soft & Tailored" : "تقفيل ممتاز ومريح"}
-                </div>
-              </div>
-              <div className="glass-panel holographic-border flex flex-col items-center justify-center rounded-2xl px-2 py-2.5 text-center sm:p-4">
-                <div className="text-xs font-black text-[var(--color-lavender-soft)] sm:text-lg">
-                  {isEn ? "👁️ Check on Delivery" : "👁️ معاينة الطلب"}
-                </div>
-                <div className="mt-0.5 text-[10px] leading-tight text-[var(--color-muted)] sm:mt-1 sm:text-xs">
-                  {isEn ? "Before Paying" : "عند الاستلام"}
-                </div>
-              </div>
-              <div className="glass-panel holographic-border flex flex-col items-center justify-center rounded-2xl px-2 py-2.5 text-center sm:p-4">
-                <div className="text-xs font-black text-emerald-400 sm:text-lg">
-                  {isEn ? "🚚 Fast Shipping" : "🚚 شحن سريع"}
-                </div>
-                <div className="mt-0.5 text-[10px] leading-tight text-[var(--color-muted)] sm:mt-1 sm:text-xs">
-                  {isEn ? "All Governorates" : "لكل المحافظات"}
-                </div>
-              </div>
+            <div className="editorial-trust" aria-label={isEn ? "Store benefits" : "مميزات المتجر"}>
+              <span>{isEn ? "Selected fabrics" : "خامات مختارة"}</span>
+              <span>{isEn ? "Inspect on delivery" : "معاينة عند الاستلام"}</span>
+              <span>{isEn ? "Nationwide delivery" : "شحن لكل المحافظات"}</span>
             </div>
           </div>
 
-          {/* 3D Circular Spinning Runway Carousel — Active on ALL screens (Mobile + Tablet + Desktop) */}
-          <div className="scene-3d w-full lg:col-span-6">
-            <div
-              className="preserve-3d relative mx-auto w-full max-w-[560px] px-1 py-2 transition-transform duration-300 ease-out sm:px-4"
-              style={{
-                transform: `rotateX(${stageTilt.x}deg) rotateY(${stageTilt.y}deg)`,
-              }}
-            >
-              {/* Floating 3D Brand Emblem Badge */}
-              <div className="depth-layer-3 float-badge-3d mx-auto flex w-fit items-center justify-between gap-2 rounded-full border border-[rgba(244,143,177,0.35)] bg-[rgba(24,10,36,0.72)] px-3 py-2 shadow-lg backdrop-blur-xl">
-                <div className="flex items-center gap-2.5">
-                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-white sm:h-11 sm:w-11">
-                    <Image
-                      src={initialLogo}
-                      alt={site.brandName}
-                      fill
-                      sizes="48px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="pl-1 text-start">
-                    <div className="text-[10px] font-bold text-[var(--color-blush-bright)] sm:text-[11px]">
-                      {isEn ? "New Season Picks" : "اختيارات الموسم الجديد"}
-                    </div>
-                    <div className="text-xs font-black text-white">
-                      {site.brandName}
-                    </div>
-                  </div>
+          <div
+            className="editorial-hero-stage"
+            onPointerMove={handleHeroPointerMove}
+            onPointerLeave={resetHeroPointer}
+            style={{
+              transform: `perspective(1400px) rotateX(${stageTilt.x}deg) rotateY(${stageTilt.y}deg)`,
+            }}
+          >
+            <div className="editorial-hero-visual editorial-reveal" style={{ animationDelay: "120ms" }}>
+              <div className="editorial-season-card">
+                <Image src={initialLogo} alt={site.brandName} width={44} height={44} sizes="44px" />
+                <div>
+                  <span>{isEn ? "New season edit" : "اختيارات الموسم الجديد"}</span>
+                  <strong>{site.brandName}</strong>
                 </div>
               </div>
 
-              {/* Circular 3D Ring */}
-              <div className="scene-3d my-3 flex h-[300px] items-center justify-center overflow-hidden sm:my-5 sm:h-[400px]">
-                <div className="runway-ring-3d">
-                  {runwayProducts.map((item, index) => {
-                    const angle = (360 / runwayProducts.length) * index;
-                    const itemTitle = isEn ? item.titleEn : item.title;
-                    const itemCat = isEn
-                      ? item.categoryLabelEn || item.categoryLabel
-                      : item.categoryLabel;
-                    return (
-                      <button
-                        type="button"
-                        key={item.slug}
-                        onClick={() => {
-                          trackEvent("view_product", item.slug, `معاينة من الـ 3D: ${item.title}`);
-                          setQuickOrderProduct(item);
-                          setChosenSize(item.sizes[0] || "M");
-                          setChosenColor(
-                            isEn
-                              ? item.colors[0]?.nameEn || item.colors[0]?.name || "Blush Pink"
-                              : item.colors[0]?.name || "وردي بلاش",
-                          );
-                        }}
-                        aria-label={(isEn ? "Order " : "اطلبي ") + itemTitle}
-                        className="runway-item-3d cursor-pointer overflow-hidden border-2 border-[rgba(244,143,177,0.5)] bg-[#1d0c2b] text-start shadow-[0_14px_34px_rgba(0,0,0,0.55)] hover:border-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-blush-bright)]"
-                        style={
-                          {
-                            "--ring-angle": `${angle}deg`,
-                          } as React.CSSProperties
-                        }
-                      >
-                        <div className="relative h-full w-full">
-                          <Image
-                            src={item.image}
-                            alt={itemTitle}
-                            fill
-                            sizes="240px"
-                            className="object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#12061c] via-transparent to-transparent" />
-                          <div className="absolute top-2.5 right-2.5 rounded-full bg-[var(--color-blush)] px-2.5 py-0.5 text-[10px] font-black text-[#1a0826] sm:top-3 sm:right-3 sm:px-3 sm:py-1 sm:text-[11px]">
-                            {item.price} {isEn ? "EGP" : "ج.م"}
-                          </div>
-                          <div className="absolute inset-x-2.5 bottom-2.5 text-start text-white sm:inset-x-3 sm:bottom-3">
-                            <div className="truncate text-[10px] text-[var(--color-lavender-soft)]">
-                              {itemCat}
-                            </div>
-                            <div className="line-clamp-1 text-xs font-extrabold sm:text-sm">
-                              {itemTitle}
-                            </div>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              {heroPrimary ? (
+                <button
+                  type="button"
+                  className="editorial-image-main"
+                  onClick={() => openQuickOrder(heroPrimary)}
+                  aria-label={`${isEn ? "Order" : "اطلبي"} ${isEn ? heroPrimary.titleEn : heroPrimary.title}`}
+                >
+                  <Image
+                    src={heroPrimary.image}
+                    alt={isEn ? heroPrimary.titleEn : heroPrimary.title}
+                    fill
+                    priority
+                    sizes="(max-width: 767px) 82vw, (max-width: 1199px) 48vw, 43vw"
+                    className="object-cover"
+                  />
+                  <span className="editorial-image-caption">
+                    <span>{isEn ? "The signature look" : "الإطلالة المميزة"}</span>
+                    <strong>{isEn ? heroPrimary.titleEn : heroPrimary.title}</strong>
+                  </span>
+                </button>
+              ) : null}
 
-              <div className="mt-1 text-center">
-                <span className="inline-block rounded-full border border-[var(--color-lavender)]/40 bg-gradient-to-r from-[#f48fb1] to-[#c59bf0] px-4 py-1.5 text-[10px] font-black text-[#180824] shadow sm:text-xs">
-                  {isEn
-                    ? site.promoBannerTextEn || defaultSiteSettings.promoBannerTextEn
-                    : site.promoBannerText}
+              {heroSecondary ? (
+                <button
+                  type="button"
+                  className="editorial-image-secondary"
+                  onClick={() => openQuickOrder(heroSecondary)}
+                  aria-label={`${isEn ? "Order" : "اطلبي"} ${isEn ? heroSecondary.titleEn : heroSecondary.title}`}
+                >
+                  <Image
+                    src={heroSecondary.image}
+                    alt={isEn ? heroSecondary.titleEn : heroSecondary.title}
+                    fill
+                    sizes="(max-width: 767px) 42vw, 22vw"
+                    className="object-cover"
+                  />
+                </button>
+              ) : null}
+
+              <div className="editorial-look-note">
+                <span>{isEn ? "Selected for you" : "مختار لكِ"}</span>
+                <strong>
+                  {heroDetail
+                    ? isEn ? heroDetail.titleEn : heroDetail.title
+                    : isEn ? "Soft shapes. Strong presence." : "تفاصيل ناعمة وحضور مختلف."}
+                </strong>
+                <span>
+                  {heroDetail
+                    ? `${heroDetail.price} ${isEn ? "EGP" : "ج.م"}`
+                    : isEn ? site.brandName : "بإطلالة تشبهكِ"}
                 </span>
               </div>
             </div>
@@ -409,723 +380,483 @@ I'd like to confirm my order:
         </div>
       </section>
 
-      {/* Animated Marquee Ribbon */}
-      <div className="w-full overflow-hidden border-y border-[var(--color-border)] bg-[rgba(244,143,177,0.08)] py-3">
-        <div className="marquee-track flex items-center gap-8 text-xs font-extrabold text-[var(--color-blush-bright)] sm:gap-10 sm:text-sm">
-          {Array.from({ length: 2 }).map((_, idx) => (
-            <div key={idx} className="flex items-center gap-8 sm:gap-10">
-              {marqueeList.map((item, i) => (
-                <span key={i}>{item}</span>
-              ))}
-            </div>
-          ))}
+      <section className="editorial-service-strip" aria-label={isEn ? "Service highlights" : "مميزات الخدمة"}>
+        <div className="container-shell editorial-service-list">
+          <div>
+            <span>01</span>
+            <p>{isEn ? site.shippingNoteEn || defaultSiteSettings.shippingNoteEn : site.shippingNote}</p>
+          </div>
+          <div>
+            <span>02</span>
+            <p>{isEn ? site.returnPolicyNoteEn || defaultSiteSettings.returnPolicyNoteEn : site.returnPolicyNote}</p>
+          </div>
+          <div>
+            <span>03</span>
+            <p>{isEn ? site.workingHoursEn || defaultSiteSettings.workingHoursEn : site.workingHours}</p>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* =====================================================================
-          2. CLOTHING CATALOG, CATEGORY PILLS & GLITCH-FREE 3D PRODUCT CARDS
-         ===================================================================== */}
-      <section id="catalog" className="container-shell space-y-6">
-        <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-          <div className="space-y-1.5">
-            <span className="section-kicker">
-              {isEn ? "Shop Latest Styles" : "تسوقي أحدث الموديلات"}
-            </span>
-            <h2 className="text-2xl font-black sm:text-3xl md:text-4xl">
-              {isEn ? `${site.brandName} Collection` : `كتالوج أزياء ${site.brandName}`}
-            </h2>
-            <p className="text-xs text-[var(--color-ink-soft)] sm:text-sm md:text-base">
+      <section id="catalog" className="editorial-section container-shell">
+        <header className="editorial-section-heading">
+          <div>
+            <p className="editorial-kicker">
+              <span aria-hidden="true" />
+              {isEn ? "Shop latest styles" : "تسوقي أحدث الموديلات"}
+            </p>
+            <h2>{isEn ? `${site.brandName} Collection` : `كتالوج أزياء ${site.brandName}`}</h2>
+            <p>
               {isEn
                 ? "Choose your favorite category, size, and color, and order directly to your door."
                 : "اختاري القسم والمقاس المفضل لكِ، واطلبي الموديل مباشرة مع خدمة التوصيل السريع لباب المنزل."}
             </p>
           </div>
-          <div className="text-xs font-bold text-[var(--color-blush-bright)]">
-            {isEn
-              ? `Available styles: ${filteredProducts.length}`
-              : `الموديلات المتاحة الآن: ${filteredProducts.length} موديل`}
-          </div>
-        </div>
+          <span className="catalog-count">
+            {isEn ? `${filteredProducts.length} available styles` : `${filteredProducts.length} موديل متاح الآن`}
+          </span>
+        </header>
 
-        {/* Quick Category Chips */}
-        <div className="flex gap-2 overflow-x-auto pb-1.5 [scrollbar-width:none]">
+        <div className="catalog-chips" role="group" aria-label={isEn ? "Product categories" : "أقسام المنتجات"}>
           <button
             type="button"
             onClick={() => setSelectedCategory("")}
-            className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
-              selectedCategory === ""
-                ? "bg-[var(--color-blush)] text-[#180824] shadow-lg"
-                : "border border-[var(--color-border)] bg-white/5 text-[var(--color-ink)] hover:border-[var(--color-blush)]"
-            }`}
+            className={`catalog-chip ${selectedCategory === "" ? "is-active" : ""}`}
+            aria-pressed={selectedCategory === ""}
           >
-            {isEn ? "✨ All Categories" : "✨ جميع الأقسام"}
+            {isEn ? "All Categories" : "جميع الأقسام"}
           </button>
-          {allCategoryOptions.map((cat) => (
+          {allCategoryOptions.map((category) => (
             <button
-              key={cat.value}
+              key={category.value}
               type="button"
-              onClick={() => setSelectedCategory(cat.value)}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition sm:text-sm ${
-                selectedCategory === cat.value
-                  ? "bg-[var(--color-blush)] text-[#180824] shadow-lg"
-                  : "border border-[var(--color-border)] bg-white/5 text-[var(--color-ink)] hover:border-[var(--color-blush)]"
-              }`}
+              onClick={() => setSelectedCategory(category.value)}
+              className={`catalog-chip ${selectedCategory === category.value ? "is-active" : ""}`}
+              aria-pressed={selectedCategory === category.value}
             >
-              {cat.label}
+              {category.label}
             </button>
           ))}
         </div>
 
-        {/* Filter Bar */}
-        <div className="luxury-surface holographic-border rounded-3xl p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="catalog-filters">
+          <label className="catalog-search">
+            <span className="sr-only">{isEn ? "Search products" : "ابحثي عن منتج"}</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" />
+              <path d="m16 16 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                isEn
-                  ? "Search dress, hoodie, co-ord, fabric..."
-                  : "ابحثي عن فستان، هودي، طقم، خامة..."
-              }
-              className="w-full rounded-2xl border border-[var(--color-border)] bg-[rgba(255,255,255,0.05)] px-4 py-3 text-xs text-[var(--color-ink)] outline-none focus:border-[var(--color-blush)] sm:text-sm"
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={isEn ? "Search dress, hoodie, co-ord, fabric..." : "ابحثي عن فستان، هودي، طقم، خامة..."}
             />
+          </label>
 
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-xs text-[var(--color-ink)] outline-none focus:border-[var(--color-blush)] sm:text-sm"
-            >
-              <option value="">
-                {isEn ? "All Categories" : "كل أقسام الملابس"}
-              </option>
-              {allCategoryOptions.map((cat) => (
-                <option key={cat.value} value={cat.value}>
-                  {cat.label}
-                </option>
-              ))}
-            </select>
+          <select
+            value={selectedCategory}
+            onChange={(event) => setSelectedCategory(event.target.value)}
+            className="catalog-input"
+            aria-label={isEn ? "Filter by category" : "فلترة حسب القسم"}
+          >
+            <option value="">{isEn ? "All Categories" : "كل أقسام الملابس"}</option>
+            {allCategoryOptions.map((category) => (
+              <option key={category.value} value={category.value}>{category.label}</option>
+            ))}
+          </select>
 
-            <select
-              value={selectedSize}
-              onChange={(e) => setSelectedSize(e.target.value)}
-              className="w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-4 py-3 text-xs text-[var(--color-ink)] outline-none focus:border-[var(--color-blush)] sm:text-sm"
-            >
-              <option value="">
-                {isEn ? "All Sizes (XS - XXL)" : "كل المقاسات (XS - XXL)"}
-              </option>
-              {allProductSizes.map((sz) => (
-                <option key={sz} value={sz}>
-                  {isEn ? `Size ${sz}` : `مقاس ${sz}`}
-                </option>
-              ))}
-            </select>
+          <select
+            value={selectedSize}
+            onChange={(event) => setSelectedSize(event.target.value)}
+            className="catalog-input"
+            aria-label={isEn ? "Filter by size" : "فلترة حسب المقاس"}
+          >
+            <option value="">{isEn ? "All Sizes (XS - XXL)" : "كل المقاسات (XS - XXL)"}</option>
+            {allProductSizes.map((size) => (
+              <option key={size} value={size}>{isEn ? `Size ${size}` : `مقاس ${size}`}</option>
+            ))}
+          </select>
 
-            <div className="flex flex-col justify-center rounded-2xl border border-[var(--color-border)] bg-[rgba(255,255,255,0.04)] px-4 py-2.5">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span>{isEn ? "Max Price:" : "الميزانية حتى:"}</span>
-                <span className="text-[var(--color-blush-bright)]">
-                  {maxPrice} {isEn ? "EGP" : "ج.م"}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={300}
-                max={3500}
-                step={50}
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(Number(e.target.value))}
-                className="mt-1.5 accent-[#f48fb1]"
-              />
-            </div>
-          </div>
+          <label className="catalog-budget">
+            <span>
+              {isEn ? "Max price" : "الميزانية حتى"}
+              <strong>{maxPrice} {isEn ? "EGP" : "ج.م"}</strong>
+            </span>
+            <input
+              type="range"
+              min={300}
+              max={3500}
+              step={50}
+              value={maxPrice}
+              onChange={(event) => setMaxPrice(Number(event.target.value))}
+              aria-label={isEn ? "Maximum price" : "أقصى سعر"}
+            />
+          </label>
         </div>
 
-        {/* Zero-Glitch 3D Product Grid (Outer .card-3d stationary, inner .card-3d-inner animates cleanly) */}
-        <div className="scene-3d grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map((product) => {
-            const pTitle = isEn ? product.titleEn : product.title;
-            const pDesc = isEn
-              ? product.descriptionEn || product.description
-              : product.description;
-            const pFabric = isEn
-              ? product.fabricEn || product.fabric
-              : product.fabric;
-            const pCollection = isEn
-              ? product.collectionNameEn || product.collectionName
-              : product.collectionName;
-            const pBadge = isEn
-              ? product.discountBadgeEn || product.discountBadge || product.categoryLabelEn
-              : product.discountBadge || product.categoryLabel;
+        {filteredProducts.length ? (
+          <div className="catalog-grid">
+            {filteredProducts.map((product) => {
+              const productTitle = isEn ? product.titleEn : product.title;
+              const productFabric = isEn ? product.fabricEn || product.fabric : product.fabric;
+              const productCollection = isEn
+                ? product.collectionNameEn || product.collectionName
+                : product.collectionName;
+              const productBadge = isEn
+                ? product.discountBadgeEn || product.discountBadge || product.categoryLabelEn
+                : product.discountBadge || product.categoryLabel;
 
-            return (
-              <div key={product.slug} className="card-3d group">
-                <article className="card-3d-inner luxury-surface holographic-border flex flex-col overflow-hidden rounded-[1.75rem] sm:rounded-[2rem]">
-                  <div className="product-image-overlay relative aspect-[1.05] overflow-hidden">
+              return (
+                <article key={product.slug} className="product-card">
+                  <div className="product-card-image">
                     <Image
                       src={product.image}
-                      alt={pTitle}
+                      alt={productTitle}
                       fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                      className="object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#14071f] via-transparent to-transparent opacity-90" />
-
-                    {/* Top Badges */}
-                    <div className="absolute top-3.5 right-3.5 left-3.5 flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[var(--color-blush)] px-3 py-1 text-[11px] font-black text-[#180824] shadow-lg sm:text-xs">
-                        {pBadge}
-                      </span>
+                    <div className="product-badges">
+                      <span>{productBadge}</span>
                       {product.isBestSeller ? (
-                        <span className="rounded-full border border-amber-300/40 bg-amber-400/20 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
-                          {isEn ? "⭐ Best Seller" : "⭐ الأكثر مبيعاً"}
-                        </span>
+                        <span className="product-best-seller">{isEn ? "Best Seller" : "الأكثر مبيعاً"}</span>
                       ) : null}
                     </div>
-
-                    {/* Title Overlay */}
-                    <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between text-white">
-                      <div>
-                        <span className="text-[11px] font-bold text-[var(--color-lavender-soft)]">
-                          {pCollection}
-                        </span>
-                        <h3 className="mt-0.5 text-base font-black leading-snug sm:text-xl">
-                          {pTitle}
-                        </h3>
-                      </div>
-                    </div>
+                    <button type="button" className="product-quick-view" onClick={() => openQuickOrder(product)}>
+                      {isEn ? "Quick order" : "اطلبي بسرعة"}
+                      <ArrowIcon />
+                    </button>
                   </div>
 
-                  <div className="flex flex-1 flex-col justify-between gap-4 p-4 sm:p-6">
-                    <div className="space-y-3.5">
-                      <p className="line-clamp-2 text-xs leading-6 text-[var(--color-ink-soft)]">
-                        {pDesc}
-                      </p>
-
-                      {/* Price & Fabric Box */}
-                      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[rgba(255,255,255,0.04)] px-3.5 py-2.5">
-                        <div>
-                          <div className="text-[10px] text-[var(--color-muted)]">
-                            {isEn ? "Price" : "السعر"}
-                          </div>
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-lg font-black text-[var(--color-blush-bright)] sm:text-2xl">
-                              {product.price} {isEn ? "EGP" : "ج.م"}
-                            </span>
-                            {product.oldPrice ? (
-                              <span className="text-[11px] text-[var(--color-muted)] line-through">
-                                {product.oldPrice} {isEn ? "EGP" : "ج.م"}
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                        <div className={isEn ? "text-right" : "text-left"}>
-                          <div className="text-[10px] text-[var(--color-muted)]">
-                            {isEn ? "Fabric" : "الخامة"}
-                          </div>
-                          <div className="text-xs font-bold text-[var(--color-ink)]">
-                            {pFabric}
-                          </div>
-                        </div>
+                  <div className="product-card-body">
+                    <div className="product-card-heading">
+                      <div>
+                        <p>{productCollection}</p>
+                        <h3>{productTitle}</h3>
                       </div>
-
-                      {/* Sizes & Colors */}
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-1">
-                          {product.sizes.map((sz) => (
-                            <span
-                              key={sz}
-                              className="rounded-lg border border-[var(--color-border)] bg-[rgba(255,255,255,0.05)] px-2.5 py-0.5 text-xs font-extrabold"
-                            >
-                              {sz}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          {product.colors.map((c) => (
-                            <span
-                              key={`${c.name}-${c.hex}`}
-                              title={isEn ? c.nameEn || c.name : c.name}
-                              className="h-4.5 w-4.5 rounded-full border border-white/40 shadow"
-                              style={{ backgroundColor: c.hex }}
-                            />
-                          ))}
-                        </div>
+                      <div className="product-price">
+                        <strong>{product.price} <small>{isEn ? "EGP" : "ج.م"}</small></strong>
+                        {product.oldPrice ? <del>{product.oldPrice} {isEn ? "EGP" : "ج.م"}</del> : null}
                       </div>
                     </div>
 
-                    {/* Action Buttons */}
-                    <div className="grid grid-cols-2 gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          trackEvent("view_product", product.slug, `فتح تفاصيل/طلب: ${product.title}`);
-                          setQuickOrderProduct(product);
-                          setChosenSize(product.sizes[0] || "M");
-                          setChosenColor(
-                            isEn
-                              ? product.colors[0]?.nameEn || product.colors[0]?.name || "Blush Pink"
-                              : product.colors[0]?.name || "وردي بلاش",
-                          );
-                          setChosenQty(1);
-                          setOrderStatusMsg("");
-                        }}
-                        className="btn-3d-primary py-2.5 text-xs font-black sm:py-3"
-                      >
-                        {isEn ? "Order Now 🛍️" : "اطلبي الآن 🛍️"}
+                    <p className="product-fabric">
+                      <span>{isEn ? "Fabric" : "الخامة"}</span>
+                      {productFabric}
+                    </p>
+
+                    <div className="product-meta">
+                      <div className="product-sizes" aria-label={isEn ? "Available sizes" : "المقاسات المتاحة"}>
+                        {product.sizes.map((size) => <span key={size}>{size}</span>)}
+                      </div>
+                      <div className="product-colors" aria-label={isEn ? "Available colors" : "الألوان المتاحة"}>
+                        {product.colors.map((color) => (
+                          <span
+                            key={`${color.name}-${color.hex}`}
+                            title={isEn ? color.nameEn || color.name : color.name}
+                            style={{ backgroundColor: color.hex }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="product-actions">
+                      <button type="button" className="product-order-button" onClick={() => openQuickOrder(product)}>
+                        {isEn ? "Order Now" : "اطلبي الآن"}
+                        <ArrowIcon />
                       </button>
                       <a
                         href={`https://wa.me/${product.contactWhatsapp || site.whatsapp}?text=${encodeURIComponent(
                           isEn
-                            ? `Hello ${site.brandName} 🌸 I'd like to order (${pTitle}) for ${product.price} EGP`
-                            : `أهلاً ${site.brandName} 🌸 عايزة أطلب موديل (${product.title}) بسعر ${product.price} ج.م`,
+                            ? `Hello ${site.brandName}, I’d like to order (${productTitle}) for ${product.price} EGP`
+                            : `أهلاً ${site.brandName}، عايزة أطلب موديل (${product.title}) بسعر ${product.price} ج.م`,
                         )}`}
                         target="_blank"
                         rel="noreferrer"
-                        onClick={() =>
-                          trackEvent(
-                            "whatsapp_click",
-                            product.slug,
-                            `ضغطة واتساب على: ${product.title}`,
-                          )
-                        }
-                        className="flex items-center justify-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 py-2.5 text-xs font-extrabold text-emerald-300 transition hover:bg-emerald-500/25 sm:py-3"
+                        onClick={() => trackEvent("whatsapp_click", product.slug, `ضغطة واتساب على: ${product.title}`)}
+                        className="product-whatsapp-button"
+                        aria-label={isEn ? `Order ${productTitle} on WhatsApp` : `اطلبي ${product.title} عبر واتساب`}
                       >
-                        <span>{isEn ? "WhatsApp" : "واتساب"}</span>
-                        <span>💬</span>
+                        <WhatsAppIcon />
                       </a>
                     </div>
                   </div>
                 </article>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="catalog-empty">
+            <h3>{isEn ? "No styles match these filters" : "لا توجد موديلات بهذه المواصفات"}</h3>
+            <p>{isEn ? "Try a different category, size, or budget." : "جرّبي قسم أو مقاس أو ميزانية مختلفة."}</p>
+            <button
+              type="button"
+              className="editorial-secondary-button"
+              onClick={() => {
+                setSelectedCategory("");
+                setSelectedSize("");
+                setSearchQuery("");
+                setMaxPrice(3500);
+              }}
+            >
+              {isEn ? "Reset filters" : "إعادة ضبط الفلاتر"}
+            </button>
+          </div>
+        )}
       </section>
 
-      {/* =====================================================================
-          3. BRAND FEATURES & WHY CHOOSE SARAH GIRLS COMMUNITY
-         ===================================================================== */}
-      <section id="features" className="container-shell space-y-6">
-        <div className="space-y-2 text-center">
-          <span className="section-kicker">
-            {isEn ? "Why Sarah Girls Community?" : "لماذا تختارين براند سارة؟"}
-          </span>
-          <h2 className="text-2xl font-black sm:text-3xl md:text-4xl">
-            {isEn
-              ? "A Shopping Experience Crafted for Your Style & Comfort"
-              : "تجربة تسوق مصممة خصيصاً لراحتكِ وأناقتكِ"}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 sm:gap-5">
-          <div className="card-3d">
-            <div className="card-3d-inner luxury-surface holographic-border rounded-3xl p-4 text-center space-y-2.5 sm:p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(244,143,177,0.18)] text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                👗
-              </div>
-              <h3 className="text-sm font-black sm:text-base">
-                {isEn ? "Exclusive Designs" : "تصميمات حصرية"}
-              </h3>
-              <p className="text-[11px] leading-5 text-[var(--color-ink-soft)] sm:text-xs sm:leading-6">
-                {isEn
-                  ? "Latest hoodies, satin dresses, and co-ords in signature pastel shades."
-                  : "أحدث قصات الهوديز، الفساتين، وأطقم الـ Co-ords بألوان الباستيل الأنثوية."}
-              </p>
-            </div>
-          </div>
-
-          <div className="card-3d">
-            <div className="card-3d-inner luxury-surface holographic-border rounded-3xl p-4 text-center space-y-2.5 sm:p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[rgba(197,155,240,0.18)] text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                ✨
-              </div>
-              <h3 className="text-sm font-black sm:text-base">
-                {isEn ? "Guaranteed Quality" : "خامات مضمونة"}
-              </h3>
-              <p className="text-[11px] leading-5 text-[var(--color-ink-soft)] sm:text-xs sm:leading-6">
-                {isEn
-                  ? "Premium cotton, silk satin, and anti-pilling knits with tailored stitching."
-                  : "أقمشة قطنية، ساتان حريري، وتريكو ناعم مضاد للوبر بتقفيل دقيق."}
-              </p>
-            </div>
-          </div>
-
-          <div className="card-3d">
-            <div className="card-3d-inner luxury-surface holographic-border rounded-3xl p-4 text-center space-y-2.5 sm:p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                🚚
-              </div>
-              <h3 className="text-sm font-black sm:text-base">
-                {isEn ? "Fast Delivery" : "شحن ومعاينة"}
-              </h3>
-              <p className="text-[11px] leading-5 text-[var(--color-ink-soft)] sm:text-xs sm:leading-6">
-                {isEn
-                  ? site.shippingNoteEn || defaultSiteSettings.shippingNoteEn
-                  : site.shippingNote}
-              </p>
-            </div>
-          </div>
-
-          <div className="card-3d">
-            <div className="card-3d-inner luxury-surface holographic-border rounded-3xl p-4 text-center space-y-2.5 sm:p-6">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-xl sm:h-14 sm:w-14 sm:text-2xl">
-                🔄
-              </div>
-              <h3 className="text-sm font-black sm:text-base">
-                {isEn ? "Easy Exchange" : "استبدال مرن"}
-              </h3>
-              <p className="text-[11px] leading-5 text-[var(--color-ink-soft)] sm:text-xs sm:leading-6">
-                {isEn
-                  ? site.returnPolicyNoteEn || defaultSiteSettings.returnPolicyNoteEn
-                  : site.returnPolicyNote}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          4. INTERACTIVE WOMEN'S SIZE GUIDE TABLE
-         ===================================================================== */}
-      <section id="size-guide" className="container-shell">
-        <div className="luxury-surface holographic-border overflow-hidden rounded-3xl p-5 sm:rounded-[2rem] sm:p-8">
+      <section id="features" className="editorial-section container-shell">
+        <header className="editorial-section-heading editorial-section-heading-centered">
           <div>
-            <span className="section-kicker">
+            <p className="editorial-kicker">
+              <span aria-hidden="true" />
+              {isEn ? "Why Sarah Girls Community?" : "لماذا تختارين براند سارة؟"}
+            </p>
+            <h2>{isEn ? "Made for your style and comfort" : "مصممة لراحتكِ وأناقتكِ"}</h2>
+          </div>
+        </header>
+
+        <div className="editorial-features">
+          {[
+            {
+              kind: "design" as const,
+              title: isEn ? "Exclusive Designs" : "تصميمات حصرية",
+              text: isEn
+                ? "Latest hoodies, satin dresses, and co-ords in signature pastel shades."
+                : "أحدث قصات الهوديز، الفساتين، وأطقم الـ Co-ords بألوان الباستيل الأنثوية.",
+            },
+            {
+              kind: "quality" as const,
+              title: isEn ? "Guaranteed Quality" : "خامات مضمونة",
+              text: isEn
+                ? "Premium cotton, silk satin, and anti-pilling knits with tailored stitching."
+                : "أقمشة قطنية، ساتان حريري، وتريكو ناعم مضاد للوبر بتقفيل دقيق.",
+            },
+            {
+              kind: "delivery" as const,
+              title: isEn ? "Fast Delivery" : "شحن ومعاينة",
+              text: isEn ? site.shippingNoteEn || defaultSiteSettings.shippingNoteEn : site.shippingNote,
+            },
+            {
+              kind: "exchange" as const,
+              title: isEn ? "Easy Exchange" : "استبدال مرن",
+              text: isEn ? site.returnPolicyNoteEn || defaultSiteSettings.returnPolicyNoteEn : site.returnPolicyNote,
+            },
+          ].map((feature) => (
+            <article key={feature.kind} className="editorial-feature">
+              <span className="editorial-feature-icon"><FeatureIcon kind={feature.kind} /></span>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section id="size-guide" className="editorial-section container-shell">
+        <div className="editorial-size-card">
+          <div className="editorial-size-copy">
+            <p className="editorial-kicker">
+              <span aria-hidden="true" />
               {isEn ? "Standard Size Guide" : "دليل المقاسات القياسي"}
-            </span>
-            <h2 className="mt-2 text-xl font-black sm:text-3xl">
+            </p>
+            <h2>{isEn ? "Find your perfect fit" : "اختاري مقاسكِ المضبوط"}</h2>
+            <p>
               {isEn
-                ? "Find Your Perfect Fit Easily"
-                : "اختاري مقاسكِ المضبوط بكل سهولة"}
-            </h2>
-            <p className="mt-1 text-xs text-[var(--color-ink-soft)] sm:text-sm">
-              {isEn
-                ? "Measurements by weight (kg) and bust/waist/hips (cm)."
-                : "جدول استرشادي للمقاسات بالوزن ومحيط الصدر والخصر (سم) — اسحبي الجدول يميناً ويساراً على الموبايل."}
+                ? "Measurements by weight (kg) and bust, waist, and hips (cm)."
+                : "جدول استرشادي بالمقاس والوزن ومحيط الصدر والخصر — اسحبي الجدول على الموبايل."}
             </p>
           </div>
-
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-[var(--color-border)]">
-            <table
-              className={`w-full min-w-[480px] border-collapse text-xs sm:text-sm ${
-                isEn ? "text-left" : "text-right"
-              }`}
-            >
+          <div className="editorial-table-wrap" tabIndex={0} role="region" aria-label={isEn ? "Scrollable size guide" : "جدول المقاسات القابل للتمرير"}>
+            <table className={isEn ? "text-left" : "text-right"}>
               <thead>
-                <tr className="border-b border-[var(--color-border)] bg-white/5 text-[var(--color-blush-bright)]">
-                  <th className="p-3 font-black">{isEn ? "Size" : "المقاس"}</th>
-                  <th className="p-3 font-black">{isEn ? "Weight (kg)" : "الوزن (كجم)"}</th>
-                  <th className="p-3 font-black">{isEn ? "Bust (cm)" : "الصدر (سم)"}</th>
-                  <th className="p-3 font-black">{isEn ? "Waist (cm)" : "الخصر (سم)"}</th>
-                  <th className="p-3 font-black">{isEn ? "Hips (cm)" : "الأرداف (سم)"}</th>
+                <tr>
+                  <th>{isEn ? "Size" : "المقاس"}</th>
+                  <th>{isEn ? "Weight (kg)" : "الوزن (كجم)"}</th>
+                  <th>{isEn ? "Bust (cm)" : "الصدر (سم)"}</th>
+                  <th>{isEn ? "Waist (cm)" : "الخصر (سم)"}</th>
+                  <th>{isEn ? "Hips (cm)" : "الأرداف (سم)"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[var(--color-border)]">
-                <tr>
-                  <td className="p-3 font-black">XS</td>
-                  <td className="p-3">45 - 53</td>
-                  <td className="p-3">80 - 84</td>
-                  <td className="p-3">62 - 66</td>
-                  <td className="p-3">86 - 90</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-black">S</td>
-                  <td className="p-3">53 - 62</td>
-                  <td className="p-3">85 - 90</td>
-                  <td className="p-3">67 - 72</td>
-                  <td className="p-3">91 - 96</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-black">M</td>
-                  <td className="p-3">62 - 72</td>
-                  <td className="p-3">91 - 96</td>
-                  <td className="p-3">73 - 78</td>
-                  <td className="p-3">97 - 102</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-black">L</td>
-                  <td className="p-3">72 - 82</td>
-                  <td className="p-3">97 - 103</td>
-                  <td className="p-3">79 - 85</td>
-                  <td className="p-3">103 - 109</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-black">XL</td>
-                  <td className="p-3">82 - 92</td>
-                  <td className="p-3">104 - 110</td>
-                  <td className="p-3">86 - 94</td>
-                  <td className="p-3">110 - 117</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-black">XXL</td>
-                  <td className="p-3">92 - 105</td>
-                  <td className="p-3">111 - 118</td>
-                  <td className="p-3">95 - 104</td>
-                  <td className="p-3">118 - 126</td>
-                </tr>
+              <tbody>
+                {[
+                  ["XS", "45 - 53", "80 - 84", "62 - 66", "86 - 90"],
+                  ["S", "53 - 62", "85 - 90", "67 - 72", "91 - 96"],
+                  ["M", "62 - 72", "91 - 96", "73 - 78", "97 - 102"],
+                  ["L", "72 - 82", "97 - 103", "79 - 85", "103 - 109"],
+                  ["XL", "82 - 92", "104 - 110", "86 - 94", "110 - 117"],
+                  ["XXL", "92 - 105", "111 - 118", "95 - 104", "118 - 126"],
+                ].map((row) => (
+                  <tr key={row[0]}>
+                    {row.map((cell, index) =>
+                      index === 0 ? <th key={cell} scope="row">{cell}</th> : <td key={cell}>{cell}</td>,
+                    )}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
         </div>
       </section>
 
-      {/* =====================================================================
-          5. COMMUNITY HUB (TikTok, Facebook Group & Direct Contact 01091286997)
-         ===================================================================== */}
-      <section id="community" className="container-shell">
-        <div className="luxury-surface holographic-border relative overflow-hidden rounded-3xl p-5 sm:rounded-[2.25rem] sm:p-10 md:p-12">
-          <div className="orb-3d-pink pointer-events-none absolute -bottom-16 -left-16 h-52 w-52 rounded-full opacity-35" />
-          <div className="relative z-10 grid items-center gap-6 lg:grid-cols-12 lg:gap-8">
-            <div
-              className={`space-y-3 text-center lg:col-span-7 ${
-                isEn ? "lg:text-left" : "lg:text-right"
-              }`}
+      <section id="community" className="editorial-section container-shell">
+        <div className="editorial-community">
+          <div className="editorial-community-copy">
+            <p className="editorial-kicker">
+              <span aria-hidden="true" />
+              {isEn ? "Join Our Girls Community" : "انضمي لمجتمع بنات سارة"}
+            </p>
+            <h2>{isEn ? "Daily styling. Exclusive offers." : "تنسيقات يومية وعروض حصرية."}</h2>
+            <p>
+              {isEn
+                ? "Follow our styling reels, join the Facebook group, or reach us directly on WhatsApp."
+                : "تابعي فيديوهات التنسيق، انضمي لجروب الفيسبوك، أو تواصلي معنا مباشرة عبر واتساب."}
+            </p>
+            <a href={`tel:${site.phone}`} className="editorial-community-phone" dir="ltr">{site.phone}</a>
+          </div>
+          <div className="editorial-community-links">
+            <a href={site.tiktokUrl} target="_blank" rel="noreferrer">
+              <span>{isEn ? "TikTok" : "تيك توك"}</span>
+              <strong dir="ltr">{site.tiktokHandle}</strong>
+              <ArrowIcon />
+            </a>
+            <a href={site.facebookGroupUrl} target="_blank" rel="noreferrer">
+              <span>{isEn ? "Facebook" : "فيسبوك"}</span>
+              <strong>{isEn ? "Girls Group" : "جروب البنات"}</strong>
+              <ArrowIcon />
+            </a>
+            <a
+              href={`https://wa.me/${site.whatsapp}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackEvent("whatsapp_click", undefined, "ضغطة واتساب (المجتمع)")}
             >
-              <span className="section-kicker">
-                {isEn ? "Join Our Girls Community" : "انضمي لمجتمع بنات سارة"}
-              </span>
-              <h2 className="text-xl font-black sm:text-3xl md:text-5xl">
-                {isEn
-                  ? "Follow Daily Styling Reels & Exclusive Group Offers"
-                  : "تابعي أحدث فيديوهات التنسيق والعروض الحصرية على تيك توك وفيسبوك"}
-              </h2>
-              <p className="text-xs leading-7 text-[var(--color-ink-soft)] sm:text-sm md:text-base">
-                {isEn
-                  ? `Watch daily outfit styling videos on our official TikTok (${site.tiktokHandle}), join our Facebook Group for member giveaways, or reach us directly on `
-                  : "نشارككِ يومياً فيديوهات تنسيق الإطلالات (Styling Reels) على حساب التيك توك الرسمي ومسابقات وخصومات حصرية لعضوات جروب الفيسبوك، ويمكنكِ الطلب أو الاستفسار مباشرة عبر الهاتف والواتساب على رقم "}
-                <strong className="text-[var(--color-blush-bright)]">
-                  {site.phone}
-                </strong>
-                .
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-4 lg:col-span-5">
-              <a
-                href={site.tiktokUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="card-3d"
-              >
-                <div className="card-3d-inner flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] p-3.5 text-center sm:rounded-3xl sm:p-5">
-                  <span className="text-2xl sm:text-3xl">🎵</span>
-                  <div className="text-xs font-black sm:text-sm">
-                    {isEn ? "TikTok" : "تيك توك"}
-                  </div>
-                  <span className="max-w-full truncate text-[10px] text-[var(--color-blush-bright)] sm:text-xs">
-                    {site.tiktokHandle}
-                  </span>
-                </div>
-              </a>
-
-              <a
-                href={site.facebookGroupUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="card-3d"
-              >
-                <div className="card-3d-inner flex flex-col items-center justify-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[rgba(255,255,255,0.06)] p-3.5 text-center sm:rounded-3xl sm:p-5">
-                  <span className="text-2xl sm:text-3xl">👥</span>
-                  <div className="text-xs font-black sm:text-sm">
-                    {isEn ? "Facebook" : "فيسبوك"}
-                  </div>
-                  <span className="text-[10px] text-[var(--color-lavender-soft)] sm:text-xs">
-                    {isEn ? "Girls Group" : "جروب البنات"}
-                  </span>
-                </div>
-              </a>
-
-              <a
-                href={`https://wa.me/${site.whatsapp}`}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => trackEvent("whatsapp_click", undefined, "ضغطة واتساب (المجتمع)")}
-                className="card-3d"
-              >
-                <div className="card-3d-inner flex flex-col items-center justify-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/15 p-3.5 text-center sm:rounded-3xl sm:p-5">
-                  <span className="text-2xl sm:text-3xl">📞</span>
-                  <div className="text-xs font-black sm:text-sm">
-                    {isEn ? "WhatsApp" : "واتساب"}
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-300 sm:text-xs">
-                    {site.phone}
-                  </span>
-                </div>
-              </a>
-            </div>
+              <span>{isEn ? "WhatsApp" : "واتساب"}</span>
+              <strong>{isEn ? "Order directly" : "اطلبي مباشرة"}</strong>
+              <WhatsAppIcon />
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Floating WhatsApp Quick Order Button */}
       <a
         href={`https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
           isEn
-            ? `Hello ${site.brandName} 🌸 I want to order from the new collection!`
-            : `أهلاً ${site.brandName} 🌸 عايزة أطلب من الكولكشن الجديد!`,
+            ? `Hello ${site.brandName}, I want to order from the new collection!`
+            : `أهلاً ${site.brandName}، عايزة أطلب من الكولكشن الجديد!`,
         )}`}
         target="_blank"
         rel="noreferrer"
         onClick={() => trackEvent("whatsapp_click", undefined, "ضغطة واتساب (الزر العائم)")}
-        aria-label="WhatsApp"
-        className="fixed bottom-4 left-4 z-40 flex items-center gap-1.5 rounded-full border border-emerald-300/40 bg-gradient-to-r from-emerald-500 to-green-600 px-3.5 py-2.5 text-xs font-black text-white shadow-[0_10px_25px_rgba(16,185,129,0.45)] transition hover:scale-105 sm:bottom-5 sm:left-5 sm:px-5 sm:py-3.5 sm:text-sm"
+        aria-label={isEn ? "Order on WhatsApp" : "اطلبي عبر واتساب"}
+        className="floating-whatsapp"
       >
-        <span>💬</span>
+        <WhatsAppIcon />
         <span>{isEn ? "WhatsApp" : "واتساب"}</span>
       </a>
 
-      {/* =====================================================================
-          QUICK 3D ORDER MODAL
-         ===================================================================== */}
       {quickOrderProduct ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-md sm:p-4">
-          <div className="luxury-surface holographic-border relative my-auto w-full max-w-lg rounded-3xl p-5 sm:rounded-[2rem] sm:p-8">
+        <div
+          className="order-modal-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setQuickOrderProduct(null);
+          }}
+        >
+          <div className="order-modal-panel" role="dialog" aria-modal="true" aria-labelledby="quick-order-title">
             <button
               type="button"
               onClick={() => setQuickOrderProduct(null)}
-              className={`absolute top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--color-border)] bg-white/10 text-xs sm:h-9 sm:w-9 sm:text-sm ${
-                isEn ? "right-4" : "left-4"
-              }`}
+              className="order-modal-close"
+              aria-label={isEn ? "Close order form" : "إغلاق نموذج الطلب"}
+              autoFocus
             >
-              ✕
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+              </svg>
             </button>
 
-            <span className="section-kicker">
-              {isEn ? "Quick Direct Order" : "طلب سريع ومباشر"}
-            </span>
-            <h3 className="mt-2.5 text-base font-black sm:text-xl">
-              {isEn ? quickOrderProduct.titleEn : quickOrderProduct.title}
-            </h3>
-            <p className="mt-1 text-xs font-bold text-[var(--color-blush-bright)] sm:text-sm">
-              {isEn
-                ? `Unit Price: ${quickOrderProduct.price} EGP • Total: ${quickOrderProduct.price * chosenQty} EGP`
-                : `سعر القطعة: ${quickOrderProduct.price} ج.م • الإجمالي: ${quickOrderProduct.price * chosenQty} ج.م`}
-            </p>
+            <div className="order-product-summary">
+              <div className="order-product-image">
+                <Image
+                  src={quickOrderProduct.image}
+                  alt={isEn ? quickOrderProduct.titleEn : quickOrderProduct.title}
+                  fill
+                  sizes="88px"
+                  className="object-cover"
+                />
+              </div>
+              <div>
+                <p className="editorial-kicker">{isEn ? "Quick Direct Order" : "طلب سريع ومباشر"}</p>
+                <h2 id="quick-order-title">{isEn ? quickOrderProduct.titleEn : quickOrderProduct.title}</h2>
+                <p>{isEn ? `Unit price: ${quickOrderProduct.price} EGP` : `سعر القطعة: ${quickOrderProduct.price} ج.م`}</p>
+              </div>
+            </div>
 
-            <form onSubmit={handleOrderSubmit} className="mt-4 space-y-3">
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold">
-                    {isEn ? "Size" : "المقاس"}
-                  </label>
-                  <select
-                    value={chosenSize}
-                    onChange={(e) =>
-                      setChosenSize(e.target.value as ProductSize)
-                    }
-                    className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-2.5 py-2 text-xs sm:text-sm"
-                  >
-                    {quickOrderProduct.sizes.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
+            <form onSubmit={handleOrderSubmit} className="order-form">
+              <div className="order-options">
+                <label>
+                  <span>{isEn ? "Size" : "المقاس"}</span>
+                  <select value={chosenSize} onChange={(event) => setChosenSize(event.target.value as ProductSize)}>
+                    {quickOrderProduct.sizes.map((size) => <option key={size} value={size}>{size}</option>)}
                   </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold">
-                    {isEn ? "Color" : "اللون"}
-                  </label>
-                  <select
-                    value={chosenColor}
-                    onChange={(e) => setChosenColor(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-2.5 py-2 text-xs sm:text-sm"
-                  >
-                    {quickOrderProduct.colors.map((c) => {
-                      const label = isEn ? c.nameEn || c.name : c.name;
-                      return (
-                        <option key={`${c.name}-${c.hex}`} value={label}>
-                          {label}
-                        </option>
-                      );
+                </label>
+                <label>
+                  <span>{isEn ? "Color" : "اللون"}</span>
+                  <select value={chosenColor} onChange={(event) => setChosenColor(event.target.value)}>
+                    {quickOrderProduct.colors.map((color) => {
+                      const label = isEn ? color.nameEn || color.name : color.name;
+                      return <option key={`${color.name}-${color.hex}`} value={label}>{label}</option>;
                     })}
                   </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-[11px] font-bold">
-                    {isEn ? "Qty" : "العدد"}
-                  </label>
+                </label>
+                <label>
+                  <span>{isEn ? "Qty" : "العدد"}</span>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={chosenQty}
-                    onChange={(e) =>
-                      setChosenQty(Math.max(1, Number(e.target.value) || 1))
-                    }
-                    className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-strong)] px-2.5 py-2 text-xs sm:text-sm"
+                    onChange={(event) => setChosenQty(Math.max(1, Number(event.target.value) || 1))}
                   />
-                </div>
+                </label>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder={isEn ? "Full Name *" : "الاسم بالكامل *"}
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2.5 text-xs outline-none sm:text-sm"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  placeholder={
-                    isEn ? "Mobile / WhatsApp *" : "رقم الموبايل / الواتساب *"
-                  }
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2.5 text-xs outline-none sm:text-sm"
-                />
+              <p className="order-total">
+                {isEn ? "Total" : "الإجمالي"}
+                <strong>{quickOrderProduct.price * chosenQty} {isEn ? "EGP" : "ج.م"}</strong>
+              </p>
+
+              <div className="order-field-grid">
+                <label>
+                  <span>{isEn ? "Full Name *" : "الاسم بالكامل *"}</span>
+                  <input type="text" required autoComplete="name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} />
+                </label>
+                <label>
+                  <span>{isEn ? "Mobile / WhatsApp *" : "رقم الموبايل / الواتساب *"}</span>
+                  <input type="tel" required inputMode="tel" autoComplete="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} />
+                </label>
               </div>
 
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                <input
-                  type="text"
-                  required
-                  value={customerCity}
-                  onChange={(e) => setCustomerCity(e.target.value)}
-                  placeholder={isEn ? "City *" : "المحافظة *"}
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2.5 text-xs outline-none sm:text-sm"
-                />
-                <input
-                  type="text"
-                  required
-                  value={customerAddress}
-                  onChange={(e) => setCustomerAddress(e.target.value)}
-                  placeholder={
-                    isEn ? "Detailed Address *" : "العنوان بالتفصيل *"
-                  }
-                  className="w-full rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2.5 text-xs outline-none sm:col-span-2 sm:text-sm"
-                />
+              <div className="order-field-grid">
+                <label>
+                  <span>{isEn ? "City *" : "المحافظة *"}</span>
+                  <input type="text" required autoComplete="address-level1" value={customerCity} onChange={(event) => setCustomerCity(event.target.value)} />
+                </label>
+                <label>
+                  <span>{isEn ? "Detailed Address *" : "العنوان بالتفصيل *"}</span>
+                  <input type="text" required autoComplete="street-address" value={customerAddress} onChange={(event) => setCustomerAddress(event.target.value)} />
+                </label>
               </div>
 
-              <input
-                type="text"
-                value={customerNotes}
-                onChange={(e) => setCustomerNotes(e.target.value)}
-                placeholder={
-                  isEn ? "Extra notes (optional)" : "ملاحظات إضافية (اختياري)"
-                }
-                className="w-full rounded-xl border border-[var(--color-border)] bg-white/5 px-3.5 py-2.5 text-xs outline-none sm:text-sm"
-              />
+              <label>
+                <span>{isEn ? "Extra Notes (optional)" : "ملاحظات إضافية (اختياري)"}</span>
+                <textarea rows={3} value={customerNotes} onChange={(event) => setCustomerNotes(event.target.value)} />
+              </label>
 
-              {orderStatusMsg ? (
-                <div className="rounded-xl bg-emerald-500/20 px-3.5 py-2.5 text-xs font-bold text-emerald-200">
-                  {orderStatusMsg}
-                </div>
-              ) : null}
+              {orderStatusMsg ? <p className="order-status" role="status">{orderStatusMsg}</p> : null}
 
-              <button
-                type="submit"
-                className="btn-3d-primary w-full py-3 text-xs font-black sm:py-3.5 sm:text-sm"
-              >
-                {isEn
-                  ? "Confirm Order & Send via WhatsApp ✨"
-                  : "تأكيد الطلب وإرسال عبر واتساب ✨"}
+              <button type="submit" className="editorial-primary-button order-submit">
+                <WhatsAppIcon />
+                {isEn ? "Confirm Order & Send via WhatsApp" : "تأكيد الطلب وإرسال عبر واتساب"}
               </button>
             </form>
           </div>

@@ -74,7 +74,7 @@ export async function POST(request: Request) {
       contactWhatsapp: payload.contactWhatsapp,
     });
 
-    revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin");
     return noStoreJson({ ok: true, ...created });
   } catch (error) {
@@ -123,7 +123,7 @@ export async function PATCH(request: Request) {
       response = await updateProductStatus(slug, body.status || "published");
     }
 
-    revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin");
     return noStoreJson({ ok: true, ...response });
   } catch (error) {
@@ -146,7 +146,7 @@ export async function DELETE(request: Request) {
     }
 
     const response = await deleteProductPermanently(slug);
-    revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin");
     return noStoreJson({ ok: true, ...response });
   } catch (error) {

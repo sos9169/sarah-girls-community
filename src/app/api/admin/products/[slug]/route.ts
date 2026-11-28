@@ -36,7 +36,7 @@ export async function PUT(
   try {
     const updates = (await request.json()) as Partial<ProductItem>;
     const response = await updateProductBySlug(context.params.slug, updates);
-    revalidatePath("/", "layout");
+    revalidatePath("/");
     revalidatePath("/admin");
     return NextResponse.json(
       { ok: true, ...response },
