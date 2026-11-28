@@ -97,7 +97,7 @@ export function SiteHeader({
             href="/#runway-3d"
             className="rounded-full px-4 py-2 text-sm font-bold text-[var(--color-ink)] transition hover:bg-[rgba(244,143,177,0.16)] hover:text-[var(--color-blush-bright)]"
           >
-            {isEn ? "3D Runway" : "أحدث الكولكشن"}
+            {isEn ? "New Arrivals" : "أحدث الكولكشن"}
           </Link>
           <Link
             href="/#catalog"
@@ -182,7 +182,7 @@ export function SiteHeader({
               onClick={() => setMobileOpen(false)}
               className="rounded-xl px-3 py-2.5 hover:bg-[rgba(244,143,177,0.14)]"
             >
-              {isEn ? "✨ 3D Runway Showcase" : "✨ أحدث الكولكشن والعروض"}
+              {isEn ? "✨ New Arrivals" : "✨ أحدث الكولكشن والعروض"}
             </Link>
             <Link
               href="/#catalog"

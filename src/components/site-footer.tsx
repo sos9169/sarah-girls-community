@@ -63,7 +63,7 @@ export function SiteFooter({
           <ul className="space-y-2.5 text-sm text-white/80">
             <li>
               <Link href="/#runway-3d" className="hover:text-[var(--color-blush)]">
-                {isEn ? "3D Runway Collection" : "أحدث الكولكشن ثلاثي الأبعاد"}
+                {isEn ? "New Arrivals" : "أحدث الموديلات"}
               </Link>
             </li>
             <li>

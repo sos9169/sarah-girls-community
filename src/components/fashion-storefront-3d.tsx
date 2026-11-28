@@ -330,21 +330,13 @@ I'd like to confirm my order:
                   </div>
                   <div className="pl-1 text-start">
                     <div className="text-[10px] font-bold text-[var(--color-blush-bright)] sm:text-[11px]">
-                      {isEn ? "360° 3D Fashion Club" : "براند الأناقة الأول"}
+                      {isEn ? "New Season Picks" : "اختيارات الموسم الجديد"}
                     </div>
                     <div className="text-xs font-black text-white">
                       {site.brandName}
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="pt-3 pb-1 text-center sm:pt-4">
-                <span className="inline-block rounded-full bg-white/10 px-3.5 py-1 text-[10px] font-bold text-[var(--color-lavender-soft)] sm:text-[11px]">
-                  {isEn
-                    ? "✨ 360° 3D Rotating Runway — Tap any item to order"
-                    : "✨ منصة العرض الدائرية ثلاثية الأبعاد 360° — اضغطي على أي موديل لطلبه"}
-                </span>
               </div>
 
               {/* Circular 3D Ring */}
