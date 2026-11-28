@@ -65,10 +65,7 @@ function hydrateStore(parsed: Partial<ProductAdminStore>): ProductAdminStore {
       ...defaultSiteSettings,
       ...(parsed.siteSettings ?? {}),
     },
-    adminPassword:
-      parsed.adminPassword === "241001" && process.env.ADMIN_PASSWORD
-        ? process.env.ADMIN_PASSWORD
-        : parsed.adminPassword || getAdminPassword(),
+    adminPassword: parsed.adminPassword || getAdminPassword(),
     liveMetrics: parsed.liveMetrics ?? { siteVisits: 0, whatsappClicks: 0 },
     liveActivity: Array.isArray(parsed.liveActivity) ? parsed.liveActivity : [],
     updatedAt: parsed.updatedAt || new Date().toISOString(),
