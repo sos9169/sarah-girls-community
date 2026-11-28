@@ -11,6 +11,8 @@ const FASHION_GLOSSARY: Record<string, string> = {
   "جيبة": "Skirt",
   "بنطلون": "Pants",
   "جاكيت": "Jacket",
+  "جاكت": "Jacket",
+  "جلد": "Leather",
   "شنطة": "Bag",
   "قطن": "Cotton",
   "ساتان": "Satin",
@@ -18,6 +20,8 @@ const FASHION_GLOSSARY: Record<string, string> = {
   "تريكو": "Knit",
   "مخمل": "Velvet",
   "أوفرسايز": "Oversized",
+  "كولكشن": "Collection",
+  "سارة": "Sarah",
   "كاجوال": "Casual",
   "سهرة": "Evening",
 };
@@ -28,7 +32,10 @@ async function translateArToEn(text: string): Promise<string> {
 
   try {
     const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=en&dt=t&q=${encodeURIComponent(clean)}`;
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
     if (res.ok) {
       const json = (await res.json()) as unknown[];
       const blocks = Array.isArray(json[0]) ? json[0] : [];

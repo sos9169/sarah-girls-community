@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import {
+  DurableStoreUnavailableError,
   addCustomCategory,
   createManagedProduct,
   deleteProductPermanently,
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر إضافة الموديل",
       },
-      400,
+      error instanceof DurableStoreUnavailableError ? 503 : 400,
     );
   }
 }
@@ -131,7 +132,7 @@ export async function PATCH(request: Request) {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر تحديث البيانات",
       },
-      400,
+      error instanceof DurableStoreUnavailableError ? 503 : 400,
     );
   }
 }
@@ -154,7 +155,7 @@ export async function DELETE(request: Request) {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر حذف الموديل",
       },
-      400,
+      error instanceof DurableStoreUnavailableError ? 503 : 400,
     );
   }
 }

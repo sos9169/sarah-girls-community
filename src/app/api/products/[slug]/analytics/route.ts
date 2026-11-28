@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { recordProductMetric } from "@/lib/admin-product-store";
+import {
+  DurableStoreUnavailableError,
+  recordProductMetric,
+} from "@/lib/admin-product-store";
 
 export const runtime = "nodejs";
 
@@ -13,7 +16,10 @@ export async function POST(
     const metric = body.metric === "orders" ? "orders" : "views";
     const analytics = await recordProductMetric(context.params.slug, metric);
     return NextResponse.json({ ok: true, analytics });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "تعذر تسجيل التفاعل" },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
+    );
   }
 }

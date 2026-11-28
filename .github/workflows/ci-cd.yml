@@ -25,5 +25,8 @@ jobs:
       - name: Run Automated Tests (Security, Assets, 3D CSS, Routes)
         run: npm test
 
+      - name: Run Admin API Integration Tests
+        run: npm run test:admin
+
       - name: Build Production Next.js Bundle
         run: npm run build

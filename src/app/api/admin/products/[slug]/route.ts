@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 
 import {
+  DurableStoreUnavailableError,
   getAllMergedProducts,
   updateProductBySlug,
 } from "@/lib/admin-product-store";
@@ -47,7 +48,7 @@ export async function PUT(
         ok: false,
         error: error instanceof Error ? error.message : "تعذر تعديل الموديل",
       },
-      { status: 400 },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
     );
   }
 }

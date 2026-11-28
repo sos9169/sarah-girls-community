@@ -8,6 +8,7 @@
     "start": "next start -p 3007",
     "lint": "next lint",
     "test": "node scripts/run-tests.mjs",
+    "test:admin": "node scripts/admin-integration.mjs",
     "rollback:status": "powershell -ExecutionPolicy Bypass -File scripts/rollback.ps1 -Action status"
   },
   "dependencies": {

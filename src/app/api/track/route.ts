@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 
-import { recordLiveEvent } from "@/lib/admin-product-store";
+import {
+  DurableStoreUnavailableError,
+  recordLiveEvent,
+} from "@/lib/admin-product-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +43,10 @@ export async function POST(request: Request) {
       { ok: true },
       { headers: { "Cache-Control": "no-store" } },
     );
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "تعذر تسجيل النشاط" },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
+    );
   }
 }

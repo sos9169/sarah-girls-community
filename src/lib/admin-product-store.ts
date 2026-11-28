@@ -26,6 +26,13 @@ const DATA_DIR = path.join(process.cwd(), "data");
 const STORE_PATH = path.join(DATA_DIR, "product-admin-store.json");
 const CLOUD_STORE_KEY = "sarah_girls_community:store_v1";
 
+export class DurableStoreUnavailableError extends Error {
+  constructor() {
+    super("الحفظ الدائم غير متاح حالياً. يلزم ربط مخزن KV للموقع على Vercel.");
+    this.name = "DurableStoreUnavailableError";
+  }
+}
+
 function createDefaultStore(): ProductAdminStore {
   return {
     managedProducts: [],
@@ -108,18 +115,29 @@ export async function readStore(): Promise<ProductAdminStore> {
 
 async function writeStore(store: ProductAdminStore): Promise<void> {
   store.updatedAt = new Date().toISOString();
-  globalThis.__sgcMemoryStore = store;
 
   // 1. Save to Cloud Upstash Redis (persistent across all Vercel instances)
-  await kvSetJson(CLOUD_STORE_KEY, store);
+  const cloudSaved = await kvSetJson(CLOUD_STORE_KEY, store);
 
   // 2. Also save to local disk when writable (local development)
+  let localSaved = false;
   try {
     await fs.mkdir(DATA_DIR, { recursive: true });
     await fs.writeFile(STORE_PATH, JSON.stringify(store, null, 2), "utf-8");
+    localSaved = true;
   } catch {
-    // Ignore on read-only Vercel filesystem
+    // Local project files are read-only on Vercel.
   }
+
+  if (process.env.VERCEL && !cloudSaved) {
+    globalThis.__sgcMemoryStore = undefined;
+    throw new DurableStoreUnavailableError();
+  }
+  if (!cloudSaved && !localSaved) {
+    globalThis.__sgcMemoryStore = undefined;
+    throw new DurableStoreUnavailableError();
+  }
+  globalThis.__sgcMemoryStore = store;
 }
 
 function slugify(value: string): string {

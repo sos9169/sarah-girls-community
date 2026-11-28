@@ -11,6 +11,7 @@ import type {
   ProductSize,
   ProductStatus,
 } from "@/lib/product-types";
+import { readApiJson } from "@/lib/client-api";
 import {
   allProductSizes,
   brandProfile,
@@ -147,14 +148,14 @@ export function AdminProductForm({
           discountBadge,
         }),
       });
-      const json = (await res.json()) as {
+      const json = await readApiJson<{
         ok: boolean;
         titleEn?: string;
         collectionNameEn?: string;
         fabricEn?: string;
         descriptionEn?: string;
         discountBadgeEn?: string;
-      };
+      }>(res);
       if (json.ok) {
         if (json.titleEn) setTitleEn(json.titleEn);
         if (json.collectionNameEn) setCollectionNameEn(json.collectionNameEn);
@@ -231,7 +232,7 @@ export function AdminProductForm({
         }),
       });
 
-      const result = (await response.json()) as { ok: boolean; error?: string };
+      const result = await readApiJson<{ ok: boolean; error?: string }>(response);
       if (!response.ok || !result.ok) {
         throw new Error(result.error || "تعذر حفظ الموديل");
       }

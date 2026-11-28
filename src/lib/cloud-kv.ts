@@ -12,6 +12,10 @@ const UPSTASH_TOKEN =
   process.env.UPSTASH_REDIS_REST_TOKEN ||
   "";
 
+export function isCloudKvConfigured() {
+  return Boolean(UPSTASH_URL && UPSTASH_TOKEN);
+}
+
 export async function kvGetJson<T>(key: string): Promise<T | null> {
   if (!UPSTASH_URL || !UPSTASH_TOKEN) return null;
 

@@ -2,7 +2,10 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { NextResponse } from "next/server";
 
-import { recordLiveEvent } from "@/lib/admin-product-store";
+import {
+  DurableStoreUnavailableError,
+  recordLiveEvent,
+} from "@/lib/admin-product-store";
 import { kvGetJson, kvSetJson } from "@/lib/cloud-kv";
 import type { CustomerOrderRecord } from "@/lib/product-types";
 
@@ -41,14 +44,20 @@ async function readOrders(): Promise<CustomerOrderRecord[]> {
 }
 
 async function writeOrders(orders: CustomerOrderRecord[]): Promise<void> {
-  globalThis.__sgcOrdersMemory = orders;
-  await kvSetJson(CLOUD_ORDERS_KEY, orders);
+  const cloudSaved = await kvSetJson(CLOUD_ORDERS_KEY, orders);
+  let localSaved = false;
   try {
     await fs.mkdir(path.dirname(ORDERS_PATH), { recursive: true });
     await fs.writeFile(ORDERS_PATH, JSON.stringify(orders, null, 2), "utf-8");
+    localSaved = true;
   } catch {
-    // ignore read-only fs on serverless
+    // Local project files are read-only on Vercel.
   }
+  if ((process.env.VERCEL && !cloudSaved) || (!cloudSaved && !localSaved)) {
+    globalThis.__sgcOrdersMemory = undefined;
+    throw new DurableStoreUnavailableError();
+  }
+  globalThis.__sgcOrdersMemory = orders;
 }
 
 export async function GET() {
@@ -86,19 +95,23 @@ export async function POST(request: Request) {
     existing.unshift(newOrder);
     await writeOrders(existing);
 
-    await recordLiveEvent({
-      type: "order",
-      slug: newOrder.productSlug,
-      label: `طلب جديد (${newOrder.customerName}): ${newOrder.productTitle}`,
-      path: `/order/${newOrder.id}`,
-      device: body.device || "متجر ويب",
-    });
+    try {
+      await recordLiveEvent({
+        type: "order",
+        slug: newOrder.productSlug,
+        label: `طلب جديد (${newOrder.customerName}): ${newOrder.productTitle}`,
+        path: `/order/${newOrder.id}`,
+        device: body.device || "متجر ويب",
+      });
+    } catch {
+      // A saved order must remain successful if the optional activity log fails.
+    }
 
     return NextResponse.json({ ok: true, order: newOrder, orders: existing });
-  } catch {
+  } catch (error) {
     return NextResponse.json(
-      { ok: false, error: "تعذر حفظ الطلب" },
-      { status: 400 },
+      { ok: false, error: error instanceof Error ? error.message : "تعذر حفظ الطلب" },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
     );
   }
 }
@@ -116,8 +129,11 @@ export async function PATCH(request: Request) {
       await writeOrders(orders);
     }
     return NextResponse.json({ ok: true, orders });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "تعذر تحديث الطلب" },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
+    );
   }
 }
 
@@ -132,7 +148,10 @@ export async function DELETE(request: Request) {
     const filtered = orders.filter((o) => o.id !== body.id);
     await writeOrders(filtered);
     return NextResponse.json({ ok: true, orders: filtered });
-  } catch {
-    return NextResponse.json({ ok: false }, { status: 400 });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: error instanceof Error ? error.message : "تعذر حذف الطلب" },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
+    );
   }
 }

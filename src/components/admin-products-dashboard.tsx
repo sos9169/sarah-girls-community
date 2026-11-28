@@ -13,6 +13,7 @@ import type {
   ProductItem,
   ProductSize,
 } from "@/lib/product-types";
+import { readApiJson } from "@/lib/client-api";
 import {
   allProductSizes,
   brandProfile,
@@ -63,9 +64,10 @@ export function AdminProductsDashboard() {
       const response = await fetch("/api/admin/products", {
         cache: "no-store",
       });
-      const result = (await response.json()) as
+      const result = await readApiJson<
         | ({ ok: true } & ProductAdminResponse)
-        | { ok: false; error?: string };
+        | { ok: false; error?: string }
+      >(response);
 
       if (!response.ok || !result.ok) {
         setError(
@@ -89,10 +91,10 @@ export function AdminProductsDashboard() {
   async function loadOrders() {
     try {
       const response = await fetch("/api/inquiry", { cache: "no-store" });
-      const result = (await response.json()) as {
+      const result = await readApiJson<{
         ok: boolean;
         orders?: CustomerOrderRecord[];
-      };
+      }>(response);
       if (result.ok && result.orders) {
         setOrders(result.orders);
       }
@@ -108,9 +110,10 @@ export function AdminProductsDashboard() {
   }
 
   async function refreshFromResponse(response: Response) {
-    const result = (await response.json()) as
+    const result = await readApiJson<
       | ({ ok: true } & ProductAdminResponse)
-      | { ok: false; error?: string };
+      | { ok: false; error?: string }
+    >(response);
 
     if (!response.ok || !result.ok) {
       throw new Error(result.ok ? "تعذر تنفيذ الطلب" : result.error);
@@ -262,10 +265,10 @@ export function AdminProductsDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
       });
-      const result = (await response.json()) as {
+      const result = await readApiJson<{
         ok: boolean;
         orders?: CustomerOrderRecord[];
-      };
+      }>(response);
       if (result.ok && result.orders) {
         setOrders(result.orders);
         flashSuccess("تم تحديث حالة الطلب ✓");
@@ -282,10 +285,10 @@ export function AdminProductsDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      const result = (await response.json()) as {
+      const result = await readApiJson<{
         ok: boolean;
         orders?: CustomerOrderRecord[];
-      };
+      }>(response);
       if (result.ok && result.orders) {
         setOrders(result.orders);
       }
@@ -302,10 +305,10 @@ export function AdminProductsDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ clearAll: true }),
       });
-      const result = (await response.json()) as {
+      const result = await readApiJson<{
         ok: boolean;
         orders?: CustomerOrderRecord[];
-      };
+      }>(response);
       if (result.ok && result.orders) {
         setOrders(result.orders);
       }
@@ -1401,10 +1404,10 @@ export function AdminProductsDashboard() {
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({ action: "create_snapshot" }),
                     });
-                    const json = (await res.json()) as {
+                    const json = await readApiJson<{
                       ok: boolean;
                       message?: string;
-                    };
+                    }>(res);
                     if (json.ok) flashSuccess(json.message || "تم حفظ النسخة ✓");
                   }}
                   className="btn-3d-primary px-4 py-2.5 text-xs font-black"

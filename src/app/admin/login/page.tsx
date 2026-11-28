@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { readApiJson } from "@/lib/client-api";
 
 function LoginFormInner() {
   const router = useRouter();
@@ -22,7 +23,7 @@ function LoginFormInner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ password }),
       });
-      const result = (await response.json()) as { ok: boolean; error?: string };
+      const result = await readApiJson<{ ok: boolean; error?: string }>(response);
       if (!response.ok || !result.ok) {
         setError(result.error || "الرقم السري غير صحيح");
       } else {

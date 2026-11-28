@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { getAdminProductResponse, readStore } from "@/lib/admin-product-store";
 import { defaultSiteSettings } from "@/lib/site-data";
 import { kvGetJson, kvSetJson } from "@/lib/cloud-kv";
+import { DurableStoreUnavailableError } from "@/lib/admin-product-store";
 
 export const runtime = "nodejs";
 
@@ -43,7 +44,10 @@ export async function POST(request: Request) {
 
     if (body.action === "create_snapshot") {
       const current = await readStore();
-      await kvSetJson(CLOUD_SNAPSHOT_KEY, current);
+      const cloudSnapshotSaved = await kvSetJson(CLOUD_SNAPSHOT_KEY, current);
+      if (process.env.VERCEL && !cloudSnapshotSaved) {
+        throw new DurableStoreUnavailableError();
+      }
       await fs.writeFile(
         SNAPSHOT_PATH,
         JSON.stringify(current, null, 2),
@@ -58,8 +62,11 @@ export async function POST(request: Request) {
 
     if (body.action === "restore_snapshot") {
       const snapshot = await kvGetJson<Record<string, unknown>>(CLOUD_SNAPSHOT_KEY) ?? JSON.parse(await fs.readFile(SNAPSHOT_PATH, "utf-8"));
-      globalThis.__sgcMemoryStore = snapshot;
-      await kvSetJson(CLOUD_STORE_KEY, snapshot);
+      const cloudStoreSaved = await kvSetJson(CLOUD_STORE_KEY, snapshot);
+      if (process.env.VERCEL && !cloudStoreSaved) {
+        throw new DurableStoreUnavailableError();
+      }
+      globalThis.__sgcMemoryStore = snapshot as unknown as import("@/lib/product-types").ProductAdminStore;
       await fs.writeFile(STORE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
       const response = await getAdminProductResponse();
       return NextResponse.json({
@@ -83,8 +90,11 @@ export async function POST(request: Request) {
         liveMetrics: { siteVisits: 0, whatsappClicks: 0 },
         liveActivity: [],
       };
+      const cloudStoreSaved = await kvSetJson(CLOUD_STORE_KEY, cleanStore);
+      if (process.env.VERCEL && !cloudStoreSaved) {
+        throw new DurableStoreUnavailableError();
+      }
       globalThis.__sgcMemoryStore = cleanStore;
-      await kvSetJson(CLOUD_STORE_KEY, cleanStore);
       await fs.writeFile(
         STORE_PATH,
         JSON.stringify(cleanStore, null, 2),
@@ -111,7 +121,7 @@ export async function POST(request: Request) {
             ? error.message
             : "لا توجد نسخة احتياطية محفوظة للاستعادة",
       },
-      { status: 400 },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
     );
   }
 }

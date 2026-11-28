@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import * as XLSX from "xlsx";
 
-import { importProductsFromRows } from "@/lib/admin-product-store";
+import {
+  DurableStoreUnavailableError,
+  importProductsFromRows,
+} from "@/lib/admin-product-store";
 
 export const runtime = "nodejs";
 
@@ -38,7 +41,7 @@ export async function POST(request: Request) {
         ok: false,
         error: error instanceof Error ? error.message : "تعذر استيراد الملف",
       },
-      { status: 400 },
+      { status: error instanceof DurableStoreUnavailableError ? 503 : 400 },
     );
   }
 }

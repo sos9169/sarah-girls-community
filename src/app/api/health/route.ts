@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getAdminProductResponse } from "@/lib/admin-product-store";
+import { isCloudKvConfigured } from "@/lib/cloud-kv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,15 +13,17 @@ export async function GET() {
   try {
     const storeData = await getAdminProductResponse();
     const latencyMs = Number((performance.now() - start).toFixed(2));
+    const storageReady = !process.env.VERCEL || isCloudKvConfigured();
 
     return NextResponse.json({
       ok: true,
       service: "sarah-girls-community",
       version: "1.0.0",
-      status: "healthy",
+      status: storageReady ? "healthy" : "degraded",
       uptimeSeconds: Math.floor((Date.now() - SERVER_STARTED_AT) / 1000),
       latencyMs,
       timestamp: new Date().toISOString(),
+      storage: storageReady ? "persistent" : "not_configured",
       metrics: {
         totalProducts: storeData.stats.totalProducts,
         publishedProducts: storeData.stats.publishedCount,
